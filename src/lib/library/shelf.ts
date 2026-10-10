@@ -32,10 +32,13 @@ export function packBay(items: ShelfBook[], bay: number, cap = 0.75): { comps: S
 export function planBays(mine: LibBook[], curated: CuratedBook[]) {
   const own = mine.filter(b => b.status !== 'abandoned').sort((a, b) =>
     (STATUS_ORDER[a.status] - STATUS_ORDER[b.status]) || (b.finished_on ?? '').localeCompare(a.finished_on ?? ''))
-  const ownIds = new Set(own.map(b => b.google_volume_id).filter(Boolean))
+  // Dedupe owned best-sellers by Google id, Open Library work, or normalised title + first author.
+  const ownIds = new Set(own.flatMap(b => [b.google_volume_id, b.ol_work_key]).filter(Boolean))
   const ownKeys = new Set(own.map(b => norm(b.title) + '|' + norm(b.authors[0] ?? '')))
+  const owned = (c: CuratedBook) => (!!c.google_volume_id && ownIds.has(c.google_volume_id)) ||
+    (!!c.ol_work_key && ownIds.has(c.ol_work_key)) || ownKeys.has(norm(c.title) + '|' + norm(c.author))
   const cur = curated
-    .filter(c => !ownIds.has(c.google_volume_id) && !ownKeys.has(norm(c.title) + '|' + norm(c.author)))
+    .filter(c => !owned(c))
     .sort((a, b) => a.rank - b.rank)
 
   const empty = (): ShelfBook[][] => [[], [], [], []]

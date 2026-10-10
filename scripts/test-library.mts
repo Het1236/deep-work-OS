@@ -45,6 +45,8 @@ const many = Array.from({ length: 60 }, (_, i) => mk(i))
 const p4 = planBays(many, [cur(1)])
 eq('overflow fills side bays, nothing dropped', p4.bays.flat(2).filter(s => s.kind === 'mine').length + p4.hidden, 60)
 eq('overflow never pushes curated ahead of mine', p4.bays[1].flat()[0]?.kind, 'mine')
+const p3c = planBays([mk(9, { google_volume_id: null, ol_work_key: 'OL1W' })], [cur(3, { google_volume_id: null, ol_work_key: 'OL1W' })])
+eq('owned best-seller matched by Open Library work key', p3c.bays.flat(2).map(s => s.book.id), ['b9'])
 eq('abandoned books are not shelved', planBays([mk(1, { status: 'abandoned' })], []).bays.flat(2).length, 0)
 eq('spine fallback is deterministic', spineFallback('Mindset'), spineFallback('Mindset'))
 

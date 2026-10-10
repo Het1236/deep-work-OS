@@ -45,3 +45,8 @@ next-env.d.ts
 
 # brainstorm mockups
 .superpowers/
+
+# generated library seed data
+scripts/library-seed.json
+scripts/library-seed.sql
+scripts/library-curated.sql
