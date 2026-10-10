@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -15,7 +15,7 @@ html,body{height:100%;overflow:hidden;background:#070504;color:var(--ink);font-f
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ HALLS (two photographed wings) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── HALLS (two photographed wings) ───────── */
 #par{position:fixed;inset:0;overflow:hidden;transition:transform .9s var(--ease-out), filter 1s var(--ease-out)}
 body.in-shelf #par{filter:blur(18px) brightness(.35) saturate(.9)}
 .wing{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform,opacity;opacity:0;visibility:hidden;
@@ -41,6 +41,22 @@ body.in-shelf #par{filter:blur(18px) brightness(.35) saturate(.9)}
 @keyframes pulse{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1.15);opacity:1}}
 .niche:hover .beacon,.niche.hot .beacon{opacity:0}
 #dust{position:fixed;inset:0;pointer-events:none;z-index:2}
+
+/* the door at the end of each corridor */
+.door{position:absolute;cursor:pointer;border-radius:3px}
+.door .spill{position:absolute;inset:-30% -40%;border-radius:50%;opacity:0;mix-blend-mode:screen;pointer-events:none;
+  background:radial-gradient(ellipse 50% 50%, rgba(255,228,170,.55), rgba(255,190,110,.18) 45%, transparent 72%);transition:opacity .8s var(--ease-out)}
+.door .rim{position:absolute;inset:-3px;border-radius:4px;opacity:0;transition:opacity .7s var(--ease-out);
+  box-shadow:0 0 0 2px rgba(240,205,140,.8), 0 0 30px 6px rgba(255,200,120,.4), inset 0 0 30px rgba(255,210,140,.3)}
+.door:hover .spill,.door:hover .rim{opacity:1}
+.door .beacon{bottom:40%;--bs:18px}
+body.travelling .door,body.travelling .niche{pointer-events:none}
+/* light flooding through the doorway during travel */
+#doorlight{position:fixed;inset:0;z-index:8;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at 50% 50%, #fff8e6 0%, #ffe2a8 30%, #f2b45e 62%, #8a4a1c 100%);
+  transform:scale(.25);transition:opacity .75s cubic-bezier(.6,0,.4,1), transform .9s cubic-bezier(.6,0,.4,1)}
+#doorlight.on{opacity:1;transform:scale(1.15)}
+body.travelling .chrome{opacity:.25;pointer-events:none}
 .grade{position:fixed;inset:0;pointer-events:none;z-index:3;background:linear-gradient(180deg, rgba(10,6,3,.6), transparent 24%, transparent 72%, rgba(10,6,3,.78))}
 .vignette{position:fixed;inset:0;pointer-events:none;z-index:3;background:radial-gradient(125% 100% at 50% 48%, transparent 55%, rgba(0,0,0,.4) 80%, rgba(0,0,0,.8) 100%)}
 
@@ -50,7 +66,7 @@ body.in-shelf #par{filter:blur(18px) brightness(.35) saturate(.9)}
 #wingcard .k{font-size:11px;letter-spacing:.34em;text-transform:uppercase;color:var(--gold)}
 #wingcard h2{font-family:Fraunces,serif;font-weight:300;font-style:italic;font-size:64px;letter-spacing:-.01em;margin-top:6px;text-shadow:0 4px 40px rgba(0,0,0,.9)}
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ CHROME â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── CHROME ───────── */
 .chrome{position:fixed;z-index:10;transition:opacity .7s var(--ease-out)}
 body.in-shelf .chrome{opacity:0;pointer-events:none}
 .brand{top:34px;left:46px}
@@ -88,7 +104,7 @@ kbd{font-family:Inter;font-size:10.5px;padding:2px 6px;border-radius:5px;backgro
 #tip small{display:block;font-size:11.5px;color:var(--ink-2);margin-top:4px;letter-spacing:.04em;text-shadow:0 2px 10px rgba(0,0,0,.95)}
 #tip i{display:block;width:1px;height:28px;margin:8px auto 0;background:linear-gradient(var(--gold),transparent)}
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ LONG BOOKCASE (three bays built from the niche photograph) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── LONG BOOKCASE (three bays built from the niche photograph) ───────── */
 #shelf{position:fixed;inset:0;z-index:20;visibility:hidden;opacity:0;transform:scale(1.05);
   transition:opacity .9s var(--ease-out), transform 1.2s var(--ease-out), visibility 0s linear .9s}
 #shelf.show{visibility:visible;opacity:1;transform:none;transition:opacity .9s var(--ease-out) .15s, transform 1.2s var(--ease-out) .15s}
@@ -142,7 +158,7 @@ kbd{font-family:Inter;font-size:10.5px;padding:2px 6px;border-radius:5px;backgro
 .bookend{flex:none;width:14px;height:42%;margin:0 3px;border-radius:2px 9px 0 0;background:linear-gradient(90deg,#7a5a28,#ecd09a 40%,#6a4a20);box-shadow:4px 0 10px rgba(0,0,0,.6)}
 .obj{flex:none;align-self:flex-end;opacity:0;animation:settle 1s var(--ease-out) forwards;animation-delay:var(--d,0s);transform-origin:bottom}
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ FOCUS CARD (click to open; click outside / Esc to close) â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── FOCUS CARD (click to open; click outside / Esc to close) ───────── */
 #focus{position:fixed;inset:0;z-index:40;pointer-events:none;visibility:hidden;transition:visibility 0s linear .6s}
 #focus.on{visibility:visible;pointer-events:auto;transition:none}
 #focus .veil{position:absolute;inset:0;opacity:0;background:rgba(8,5,3,.3);cursor:zoom-out;backdrop-filter:blur(14px) brightness(.5) saturate(.85);-webkit-backdrop-filter:blur(14px) brightness(.5) saturate(.85);transition:opacity .55s var(--ease-out)}
@@ -193,7 +209,7 @@ kbd{font-family:Inter;font-size:10.5px;padding:2px 6px;border-radius:5px;backgro
 .close-hint{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);font-size:11.5px;color:var(--ink-3);opacity:0;transition:opacity .6s .5s;white-space:nowrap}
 #focus.on .close-hint{opacity:1}
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ ADD-BOOK SHEET â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── ADD-BOOK SHEET ───────── */
 #add{position:fixed;inset:0;z-index:50;visibility:hidden;pointer-events:none;transition:visibility 0s linear .6s}
 #add.on{visibility:visible;pointer-events:auto;transition:none}
 #add .veil{position:absolute;inset:0;opacity:0;background:rgba(8,5,3,.35);backdrop-filter:blur(12px) brightness(.55);-webkit-backdrop-filter:blur(12px) brightness(.55);transition:opacity .5s var(--ease-out)}
@@ -249,7 +265,7 @@ kbd{font-family:Inter;font-size:10.5px;padding:2px 6px;border-radius:5px;backgro
 .sheet .x{position:absolute;top:16px;right:16px;width:34px;height:34px;border-radius:50%;color:var(--ink-3);font-size:18px}
 .sheet .x:hover{background:rgba(255,255,255,.07);color:var(--ink)}
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ ARRIVAL on the shelf â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── ARRIVAL on the shelf ───────── */
 .book.arriving{width:0!important;margin:0!important;opacity:0;animation:none!important;transition:width .65s var(--ease-out)}
 .book.arriving.open{width:var(--w)!important}
 .book.arriving.drop{opacity:1;animation:drop 1.15s var(--ease-spring) forwards!important}
@@ -266,7 +282,7 @@ kbd{font-family:Inter;font-size:10.5px;padding:2px 6px;border-radius:5px;backgro
 #toast b{font-family:Fraunces,serif;font-weight:500;font-size:16px}
 #toast small{display:block;font-size:12px;color:var(--ink-2);margin-top:2px}
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€ FINISH celebration â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ───────── FINISH celebration ───────── */
 .book3d.spin{animation:spin 1.4s var(--ease-cine)}
 @keyframes spin{0%{transform:rotateY(var(--ry)) rotateX(4deg) scale(1)}50%{transform:rotateY(calc(var(--ry) + 180deg)) rotateX(4deg) scale(1.12)}100%{transform:rotateY(calc(var(--ry) + 360deg)) rotateX(4deg) scale(1)}}
 .seal{position:absolute;right:12px;bottom:24px;z-index:3;padding:10px 14px 9px;border:3px double rgba(178,28,22,.92);border-radius:9px;color:rgba(178,28,22,.95);
@@ -278,7 +294,7 @@ kbd{font-family:Inter;font-size:10.5px;padding:2px 6px;border-radius:5px;backgro
 .card.shake .stage3{animation:shake .45s}
 @keyframes shake{0%,100%{transform:none}20%{transform:translate(-5px,3px)}45%{transform:translate(4px,-3px)}70%{transform:translate(-3px,1px)}}
 #petals{position:fixed;inset:0;z-index:46;pointer-events:none}
-/* phones: the card fills the screen, so there is no "outside" â€” give it a close button */
+/* phones: the card fills the screen, so there is no "outside" — give it a close button */
 .fclose{display:none;position:fixed;top:16px;right:16px;z-index:2;width:40px;height:40px;border-radius:50%;font-size:16px;color:var(--ink)}
 @media (max-width:760px){#focus.on .fclose{display:grid;place-items:center}.close-hint{display:none}}
 .stars{display:flex;gap:4px;align-items:center}
@@ -314,31 +330,32 @@ kbd{font-family:Inter;font-size:10.5px;padding:2px 6px;border-radius:5px;backgro
 <div class="grade"></div>
 <div class="vignette"></div>
 <div id="tip"></div>
+<div id="doorlight"></div>
 <div id="wingcard"><div class="k" id="wcK"></div><h2 id="wcH"></h2></div>
 
 <div class="chrome brand">
-  <div class="kicker">Life OS Â· Library</div>
+  <div class="kicker">Life OS · Library</div>
   <h1>The <em>Haveli</em> Library</h1>
   <div class="stats" id="stats"></div>
   <div class="wingname"><i></i><span id="wingName"></span></div>
 </div>
 <div class="chrome actions">
-  <button class="btn glass">âŒ• <span>Search</span> <kbd>âŒ˜K</kbd></button>
-  <button class="btn glass">â—” <span>Insights</span></button>
-  <button class="btn primary" id="addBtn">ï¼‹ <span>Add book</span></button>
+  <button class="btn glass">⌕ <span>Search</span> <kbd>⌘K</kbd></button>
+  <button class="btn glass">◔ <span>Insights</span></button>
+  <button class="btn primary" id="addBtn">＋ <span>Add book</span></button>
 </div>
 <div class="chrome dock glass">
-  <button class="arrow" id="prev" aria-label="Previous">â€¹</button>
+  <button class="arrow" id="prev" aria-label="Previous">‹</button>
   <div class="chips" id="chips"><div class="pill" id="pill"></div></div>
-  <button class="arrow" id="next" aria-label="Next">â€º</button>
+  <button class="arrow" id="next" aria-label="Next">›</button>
 </div>
-<div class="chrome hint"><kbd>â†</kbd><kbd>â†’</kbd> walk <kbd>â†µ</kbd> open</div>
+<div class="chrome hint"><kbd>←</kbd><kbd>→</kbd> walk <kbd>↵</kbd> open</div>
 
 <section id="shelf">
-  <button class="back glass" id="back">â€¹ Back to the hall</button>
+  <button class="back glass" id="back">‹ Back to the hall</button>
   <div class="sh-head"><div class="kicker" id="shKick"></div><h2 id="shName"></h2><p id="shSub"></p></div>
   <div id="nwrap"><div id="nstage"><img class="wallimg" alt="" src="longshelf.jpg"><div class="grade2"></div><div id="lanterns"></div><div id="case"></div></div></div>
-  <div class="panhint">â† drag to walk along the bookcase â†’</div>
+  <div class="panhint">← drag to walk along the bookcase →</div>
 </section>
 
 <div id="focus">
@@ -349,8 +366,8 @@ kbd{font-family:Inter;font-size:10.5px;padding:2px 6px;border-radius:5px;backgro
     </div></div><div class="shadow3d"></div></div>
     <div class="info" id="info"></div>
   </div>
-  <div class="close-hint">Click anywhere outside to close Â· Esc</div>
-  <button class="fclose glass" id="fclose" aria-label="Close">âœ•</button>
+  <div class="close-hint">Click anywhere outside to close · Esc</div>
+  <button class="fclose glass" id="fclose" aria-label="Close">✕</button>
 </div>
 
 <div id="add"><div class="veil" id="addVeil"></div><div class="sheet" id="sheet"></div></div>
@@ -359,65 +376,67 @@ kbd{font-family:Inter;font-size:10.5px;padding:2px 6px;border-radius:5px;backgro
 
 <script>
 const CATS=[
- {id:'spirit',em:'ðŸ•‰ï¸',name:'Spirituality & Hindu Thought',obj:'diya',books:[
-  {t:'The Hidden Hindu',a:'Akshat Gupta',s:'read',p:208,y:2022,c:['#8b2e1a','#3f130a'],blurb:'A young seeker chases an immortal who claims to have lived since the Ramayana â€” mythology rewired as a relentless thriller.'},
-  {t:'The Hidden Hindu 2',a:'Akshat Gupta',s:'read',p:232,y:2022,c:['#9c3a1e','#43170b'],blurb:'The immortalsâ€™ secrets deepen as allies and enemies from different ages surface.'},
-  {t:'The Hidden Hindu 3',a:'Akshat Gupta',s:'read',p:256,y:2023,c:['#a8452a','#4a1a0c'],blurb:'The finale â€” every legend converges and an ancient war decides the new world.'},
-  {t:'Autobiography of a Yogi',a:'Paramahansa Yogananda',s:'sug',p:500,y:1946,isbn:'9780876120798',c:['#c98a2b','#5a3a10'],blurb:'A yogiâ€™s own story of saints, miracles and Kriya Yoga â€” the book that carried Indiaâ€™s inner science to the world.'},
-  {t:'The Bhagavad Gita',a:'Eknath Easwaran',s:'sug',p:296,y:1985,isbn:'9781586380199',c:['#6a1f2b','#2a0c10'],blurb:'Krishnaâ€™s counsel to Arjuna on duty, action and the self, in a clear modern translation with context.'},
+ {id:'spirit',em:'🕉️',name:'Spirituality & Hindu Thought',obj:'diya',books:[
+  {t:'The Hidden Hindu',a:'Akshat Gupta',s:'read',p:208,y:2022,c:['#8b2e1a','#3f130a'],blurb:'A young seeker chases an immortal who claims to have lived since the Ramayana — mythology rewired as a relentless thriller.'},
+  {t:'The Hidden Hindu 2',a:'Akshat Gupta',s:'read',p:232,y:2022,c:['#9c3a1e','#43170b'],blurb:'The immortals’ secrets deepen as allies and enemies from different ages surface.'},
+  {t:'The Hidden Hindu 3',a:'Akshat Gupta',s:'read',p:256,y:2023,c:['#a8452a','#4a1a0c'],blurb:'The finale — every legend converges and an ancient war decides the new world.'},
+  {t:'Autobiography of a Yogi',a:'Paramahansa Yogananda',s:'sug',p:500,y:1946,isbn:'9780876120798',c:['#c98a2b','#5a3a10'],blurb:'A yogi’s own story of saints, miracles and Kriya Yoga — the book that carried India’s inner science to the world.'},
+  {t:'The Bhagavad Gita',a:'Eknath Easwaran',s:'sug',p:296,y:1985,isbn:'9781586380199',c:['#6a1f2b','#2a0c10'],blurb:'Krishna’s counsel to Arjuna on duty, action and the self, in a clear modern translation with context.'},
   {t:'Jaya',a:'Devdutt Pattanaik',s:'sug',p:368,y:2010,isbn:'9780143104254',c:['#1f4d5a','#0b2027'],blurb:'The Mahabharata retold with illustrations and sharp notes on its hidden meanings.'},
   {t:'Think Like a Monk',a:'Jay Shetty',s:'sug',p:352,y:2020,isbn:'9781982134488',c:['#d8cdb8','#9c8f78'],ink:'#2a2118',blurb:'Monastery lessons on purpose, ego and calm, translated for everyday life.'}]},
- {id:'tough',em:'ðŸ”¥',name:'Mental Toughness',obj:'hourglass',books:[
-  {t:'Mindset',a:'Carol S. Dweck',s:'reading',p:320,y:2006,isbn:'9780345472328',c:['#c23b33','#5c1512'],prog:.62,page:198,eta:'Oct 19',blurb:'Why a growth mindset â€” believing ability is built, not fixed â€” changes how you learn, train and handle failure.'},
-  {t:'Do Hard Things',a:'Steve Magness',s:'want',p:304,y:2022,c:['#2d2d2d','#0f0f0f'],c3:'#e8b04a',blurb:'Real toughness isnâ€™t bravado â€” itâ€™s staying calm enough to make good decisions when it hurts.'},
-  {t:"Can't Hurt Me",a:'David Goggins',s:'sug',p:364,y:2018,isbn:'9781544512280',c:['#1b1b1b','#050505'],c3:'#b8b8b8',blurb:'From abuse and obesity to Navy SEAL and ultra-runner â€” the 40% rule and the accountability mirror.'},
+ {id:'tough',em:'🔥',name:'Mental Toughness',obj:'hourglass',books:[
+  {t:'Mindset',a:'Carol S. Dweck',s:'reading',p:320,y:2006,isbn:'9780345472328',c:['#c23b33','#5c1512'],prog:.62,page:198,eta:'Oct 19',blurb:'Why a growth mindset — believing ability is built, not fixed — changes how you learn, train and handle failure.'},
+  {t:'Do Hard Things',a:'Steve Magness',s:'want',p:304,y:2022,c:['#2d2d2d','#0f0f0f'],c3:'#e8b04a',blurb:'Real toughness isn’t bravado — it’s staying calm enough to make good decisions when it hurts.'},
+  {t:"Can't Hurt Me",a:'David Goggins',s:'sug',p:364,y:2018,isbn:'9781544512280',c:['#1b1b1b','#050505'],c3:'#b8b8b8',blurb:'From abuse and obesity to Navy SEAL and ultra-runner — the 40% rule and the accountability mirror.'},
   {t:'Never Finished',a:'David Goggins',s:'sug',p:320,y:2022,isbn:'9781544534077',c:['#3a3a3a','#101010'],blurb:'Goggins goes deeper into failure, relapse and the mindset of never-ending work.'},
   {t:'Relentless',a:'Tim S. Grover',s:'sug',p:256,y:2013,isbn:'9781476714202',c:['#7a0f14','#2a0406'],blurb:'The trainer of Jordan and Kobe on what separates the "Cleaners" from everyone else.'},
   {t:'Grit',a:'Angela Duckworth',s:'sug',p:352,y:2016,isbn:'9781501111105',c:['#e7e2d6','#b5ad9a'],ink:'#1d3a5f',blurb:'The research on why passion plus long-term persistence beats raw talent.'},
-  {t:'Discipline Is Destiny',a:'Ryan Holiday',s:'sug',p:352,y:2022,isbn:'9780593191699',c:['#1d3a2a','#0a1a11'],blurb:'Stoic self-command through the stories of historyâ€™s most disciplined people.'}]},
- {id:'endure',em:'ðŸƒ',name:'Endurance & Sport Science',obj:'medal',books:[
-  {t:'Endure',a:'Alex Hutchinson',s:'want',p:320,y:2018,isbn:'9780062499868',c:['#e8a44a','#8a5a1a'],ink:'#1c1206',blurb:'What really limits human endurance â€” the brain, the body and the mindâ€™s protective governor.'},
-  {t:'The Science of Running',a:'Steve Magness',s:'want',p:380,y:2014,c:['#2f6ea8','#12304d'],blurb:'A coach-scientistâ€™s deep dive into training for distance running, from physiology to workouts.'},
+  {t:'Discipline Is Destiny',a:'Ryan Holiday',s:'sug',p:352,y:2022,isbn:'9780593191699',c:['#1d3a2a','#0a1a11'],blurb:'Stoic self-command through the stories of history’s most disciplined people.'}]},
+ {id:'endure',em:'🏃',name:'Endurance & Sport Science',obj:'medal',books:[
+  {t:'Endure',a:'Alex Hutchinson',s:'want',p:320,y:2018,isbn:'9780062499868',c:['#e8a44a','#8a5a1a'],ink:'#1c1206',blurb:'What really limits human endurance — the brain, the body and the mind’s protective governor.'},
+  {t:'The Science of Running',a:'Steve Magness',s:'want',p:380,y:2014,c:['#2f6ea8','#12304d'],blurb:'A coach-scientist’s deep dive into training for distance running, from physiology to workouts.'},
   {t:'Born to Run',a:'Christopher McDougall',s:'sug',p:304,y:2009,isbn:'9780307279187',c:['#c7571e','#5e2408'],blurb:'The Tarahumara, a secret race in the Copper Canyons, and why humans are built to run.'},
-  {t:'80/20 Running',a:'Matt Fitzgerald',s:'sug',p:272,y:2014,isbn:'9780451470881',c:['#e6e6e6','#b0b0b0'],ink:'#c0392b',blurb:'Run slower to race faster â€” the polarised training rule elite runners follow.'},
-  {t:'Iron War',a:'Matt Fitzgerald',s:'sug',p:368,y:2011,isbn:'9781934030738',c:['#1a1a1a','#070707'],c3:'#d4a017',blurb:'Dave Scott vs Mark Allen â€” the 1989 Ironman Hawaii duel that redefined endurance.'},
+  {t:'80/20 Running',a:'Matt Fitzgerald',s:'sug',p:272,y:2014,isbn:'9780451470881',c:['#e6e6e6','#b0b0b0'],ink:'#c0392b',blurb:'Run slower to race faster — the polarised training rule elite runners follow.'},
+  {t:'Iron War',a:'Matt Fitzgerald',s:'sug',p:368,y:2011,isbn:'9781934030738',c:['#1a1a1a','#070707'],c3:'#d4a017',blurb:'Dave Scott vs Mark Allen — the 1989 Ironman Hawaii duel that redefined endurance.'},
   {t:'Ultramarathon Man',a:'Dean Karnazes',s:'sug',p:288,y:2005,isbn:'9781585424801',c:['#d9a441','#7a5210'],ink:'#1f1405',blurb:'A run-all-night obsession: 100-milers, 200-mile relays and the Badwater furnace.'}]},
- {id:'memoir',em:'ðŸ†',name:'Athlete Memoirs',obj:'ball',books:[
-  {t:'The Mamba Mentality',a:'Kobe Bryant',s:'sug',p:208,y:2018,isbn:'9780374201234',c:['#1e1330','#0a0612'],c3:'#f2c14e',blurb:'Kobe on preparation, obsession and craft â€” with stunning courtside photography.'},
-  {t:'Eat and Run',a:'Scott Jurek',s:'sug',p:272,y:2012,isbn:'9780547569659',c:['#6b8e23','#2e3f0c'],blurb:'The ultra legendâ€™s journey to plant-powered victories â€” a vegetarian athleteâ€™s blueprint.'},
-  {t:'Open',a:'Andre Agassi',s:'sug',p:400,y:2009,isbn:'9780307268198',c:['#f1ede4','#c4bcab'],ink:'#1a1a1a',blurb:'A tennis legendâ€™s brutally honest story of hating the sport he mastered.'},
-  {t:'Shoe Dog',a:'Phil Knight',s:'sug',p:400,y:2016,isbn:'9781501135910',c:['#e85d2a','#7a260a'],blurb:'Nikeâ€™s founder on building a brand from a car trunk full of running shoes.'}]},
- {id:'focus',em:'ðŸ§ ',name:'Focus & Productivity',obj:'plant',books:[
-  {t:'Deep Work',a:'Cal Newport',s:'read',p:304,y:2016,isbn:'9781455586691',c:['#1e3a5f','#0b1a2e'],blurb:'Rules for focused success in a distracted world â€” why deep, undistracted work is a modern superpower.'},
+ {id:'memoir',em:'🏆',name:'Athlete Memoirs',obj:'ball',books:[
+  {t:'The Mamba Mentality',a:'Kobe Bryant',s:'sug',p:208,y:2018,isbn:'9780374201234',c:['#1e1330','#0a0612'],c3:'#f2c14e',blurb:'Kobe on preparation, obsession and craft — with stunning courtside photography.'},
+  {t:'Eat and Run',a:'Scott Jurek',s:'sug',p:272,y:2012,isbn:'9780547569659',c:['#6b8e23','#2e3f0c'],blurb:'The ultra legend’s journey to plant-powered victories — a vegetarian athlete’s blueprint.'},
+  {t:'Open',a:'Andre Agassi',s:'sug',p:400,y:2009,isbn:'9780307268198',c:['#f1ede4','#c4bcab'],ink:'#1a1a1a',blurb:'A tennis legend’s brutally honest story of hating the sport he mastered.'},
+  {t:'Shoe Dog',a:'Phil Knight',s:'sug',p:400,y:2016,isbn:'9781501135910',c:['#e85d2a','#7a260a'],blurb:'Nike’s founder on building a brand from a car trunk full of running shoes.'}]},
+ {id:'focus',em:'🧠',name:'Focus & Productivity',obj:'plant',books:[
+  {t:'Deep Work',a:'Cal Newport',s:'read',p:304,y:2016,isbn:'9781455586691',c:['#1e3a5f','#0b1a2e'],blurb:'Rules for focused success in a distracted world — why deep, undistracted work is a modern superpower.'},
   {t:'Atomic Habits',a:'James Clear',s:'sug',p:320,y:2018,isbn:'9780735211292',c:['#f3efe6','#cfc7b6'],ink:'#1b1b1b',blurb:'Tiny 1% changes, habit stacking and identity-based habits that quietly compound.'},
-  {t:'Essentialism',a:'Greg McKeown',s:'sug',p:272,y:2014,isbn:'9780804137386',c:['#2b2b2b','#0c0c0c'],blurb:'The disciplined pursuit of less â€” doing only what truly matters.'},
+  {t:'Essentialism',a:'Greg McKeown',s:'sug',p:272,y:2014,isbn:'9780804137386',c:['#2b2b2b','#0c0c0c'],blurb:'The disciplined pursuit of less — doing only what truly matters.'},
   {t:'The One Thing',a:'Gary Keller',s:'sug',p:240,y:2013,isbn:'9781885167774',c:['#b3202a','#4d0c10'],blurb:'Find the single task that makes everything else easier or unnecessary.'}]},
- {id:'power',em:'â™Ÿï¸',name:'Power, Strategy & Psychology',obj:'chess',books:[
-  {t:'The 48 Laws of Power',a:'Robert Greene',s:'want',p:452,y:1998,isbn:'9780140280197',c:['#1a1410','#050403'],c3:'#b8913f',blurb:'Three thousand years of power distilled into 48 laws â€” ruthless, historical, unforgettable.'},
-  {t:'The Art of Seduction',a:'Robert Greene',s:'want',p:466,y:2001,isbn:'9780142001196',c:['#5c0f1c','#22050a'],c3:'#caa45a',blurb:'The psychology of charm and influence through historyâ€™s great seducers.'},
-  {t:'The Laws of Human Nature',a:'Robert Greene',s:'sug',p:624,y:2018,isbn:'9780525428145',c:['#0f2436','#050d14'],c3:'#caa45a',blurb:'Decode the hidden drives behind how people really behave â€” including yourself.'},
+ {id:'power',em:'♟️',name:'Power, Strategy & Psychology',obj:'chess',books:[
+  {t:'The 48 Laws of Power',a:'Robert Greene',s:'want',p:452,y:1998,isbn:'9780140280197',c:['#1a1410','#050403'],c3:'#b8913f',blurb:'Three thousand years of power distilled into 48 laws — ruthless, historical, unforgettable.'},
+  {t:'The Art of Seduction',a:'Robert Greene',s:'want',p:466,y:2001,isbn:'9780142001196',c:['#5c0f1c','#22050a'],c3:'#caa45a',blurb:'The psychology of charm and influence through history’s great seducers.'},
+  {t:'The Laws of Human Nature',a:'Robert Greene',s:'sug',p:624,y:2018,isbn:'9780525428145',c:['#0f2436','#050d14'],c3:'#caa45a',blurb:'Decode the hidden drives behind how people really behave — including yourself.'},
   {t:'Mastery',a:'Robert Greene',s:'sug',p:352,y:2012,isbn:'9780670024964',c:['#3b2a1a','#140d07'],c3:'#caa45a',blurb:'The path from apprenticeship to mastery, told through the lives of great masters.'},
-  {t:'Thinking, Fast and Slow',a:'Daniel Kahneman',s:'sug',p:499,y:2011,isbn:'9780374533557',c:['#f2f0ea','#c9c4b8'],ink:'#1a1a1a',blurb:'The two systems that drive how you think â€” and the biases hiding in both.'}]},
- {id:'myth',em:'ðŸ“–',name:'Indian Fiction & Mythology',obj:'lamp',books:[
-  {t:'The Hidden Hindu',a:'Akshat Gupta',s:'read',p:208,y:2022,c:['#8b2e1a','#3f130a'],blurb:'A young seeker chases an immortal who claims to have lived since the Ramayana â€” mythology rewired as a relentless thriller.'},
-  {t:'The Immortals of Meluha',a:'Amish Tripathi',s:'sug',p:390,y:2010,isbn:'9789380658742',c:['#274a6b','#0c1c2b'],blurb:'Shiva reimagined as a Tibetan tribal chief who becomes a legend â€” the Shiva Trilogy begins.'},
-  {t:'Asura',a:'Anand Neelakantan',s:'sug',p:504,y:2012,c:['#3d0d0d','#140303'],c3:'#d9a441',blurb:'The Ramayana told from Ravanaâ€™s side â€” the tale of the vanquished.'},
-  {t:'The Palace of Illusions',a:'Chitra B. Divakaruni',s:'sug',p:360,y:2008,isbn:'9780385515993',c:['#7a1f5c','#2e0a22'],blurb:'The Mahabharata through Draupadiâ€™s eyes â€” fierce, intimate and luminous.'}]},
- {id:'health',em:'ðŸ”¬',name:'Science & Health',obj:'plant',books:[
+  {t:'Thinking, Fast and Slow',a:'Daniel Kahneman',s:'sug',p:499,y:2011,isbn:'9780374533557',c:['#f2f0ea','#c9c4b8'],ink:'#1a1a1a',blurb:'The two systems that drive how you think — and the biases hiding in both.'}]},
+ {id:'myth',em:'📖',name:'Indian Fiction & Mythology',obj:'lamp',books:[
+  {t:'The Hidden Hindu',a:'Akshat Gupta',s:'read',p:208,y:2022,c:['#8b2e1a','#3f130a'],blurb:'A young seeker chases an immortal who claims to have lived since the Ramayana — mythology rewired as a relentless thriller.'},
+  {t:'The Immortals of Meluha',a:'Amish Tripathi',s:'sug',p:390,y:2010,isbn:'9789380658742',c:['#274a6b','#0c1c2b'],blurb:'Shiva reimagined as a Tibetan tribal chief who becomes a legend — the Shiva Trilogy begins.'},
+  {t:'Asura',a:'Anand Neelakantan',s:'sug',p:504,y:2012,c:['#3d0d0d','#140303'],c3:'#d9a441',blurb:'The Ramayana told from Ravana’s side — the tale of the vanquished.'},
+  {t:'The Palace of Illusions',a:'Chitra B. Divakaruni',s:'sug',p:360,y:2008,isbn:'9780385515993',c:['#7a1f5c','#2e0a22'],blurb:'The Mahabharata through Draupadi’s eyes — fierce, intimate and luminous.'}]},
+ {id:'health',em:'🔬',name:'Science & Health',obj:'plant',books:[
   {t:'Why We Sleep',a:'Matthew Walker',s:'sug',p:368,y:2017,isbn:'9781501144318',c:['#10213d','#050b16'],c3:'#e8e0c8',blurb:'Sleep as the foundation of performance, memory and recovery.'},
-  {t:'Breath',a:'James Nestor',s:'sug',p:304,y:2020,isbn:'9780735213616',c:['#dfe9ee','#a9bcc6'],ink:'#12324a',blurb:'The lost art of breathing â€” and why how you breathe changes everything.'},
+  {t:'Breath',a:'James Nestor',s:'sug',p:304,y:2020,isbn:'9780735213616',c:['#dfe9ee','#a9bcc6'],ink:'#12324a',blurb:'The lost art of breathing — and why how you breathe changes everything.'},
   {t:'Outlive',a:'Peter Attia',s:'sug',p:496,y:2023,isbn:'9780593236598',c:['#e9e4d8','#bdb4a0'],ink:'#1c1c1c',blurb:'The science and art of longevity: training, nutrition, sleep and emotional health.'},
   {t:'Spark',a:'John J. Ratey',s:'sug',p:304,y:2008,isbn:'9780316113519',c:['#f2a33a','#8a4d0c'],ink:'#1c1206',blurb:'How exercise rewires the brain for focus, mood and learning.'}]},
 ];
 
-/* Two wings of the house. Coordinates are photo pixels (2752Ã—1536).
+/* Two wings of the house. Coordinates are photo pixels (2752×1536).
    crop hides the generator's watermark in the bottom-right corner. */
 const WINGS=[
- {name:'Surya Mahal',sub:'The east wing Â· morning light',img:'hallA.jpg',W:2752,H:1536,crop:{w:2620,h:1470},vp:{x:1369,y:760},
+ {name:'Surya Mahal',sub:'The east wing · morning light',img:'hallA.jpg',W:2752,H:1536,crop:{w:2620,h:1470},vp:{x:1369,y:760},
   glows:[{x:1376,y:344,d:340},{x:1373,y:578,d:160},{x:1369,y:654,d:96}],rays:{x:330,y:420,w:560,h:820},
+  door:{x:1295,y:696,w:135,h:222},   // the open doorway at the end of the hall (measured on hallA.jpg)
   niches:[{x:2174,y:330,w:365,h:1160},{x:1912,y:484,w:190,h:800},{x:1784,y:544,w:122,h:668},{x:1700,y:597,w:76,h:524}]},
- {name:'Sandhya Mahal',sub:'The west wing Â· dusk',img:'hallB.jpg',W:2752,H:1536,crop:{w:2620,h:1470},vp:{x:1775,y:760},
+ {name:'Sandhya Mahal',sub:'The west wing · dusk',img:'hallB.jpg',W:2752,H:1536,crop:{w:2620,h:1470},vp:{x:1775,y:760},
   glows:[{x:1582,y:262,d:340},{x:1703,y:509,d:160},{x:1750,y:601,d:96}],
+  door:{x:1700,y:680,w:130,h:215},   // the carved door under the far arch (measured on hallB.jpg)
   niches:[{x:468,y:330,w:406,h:1046},{x:1135,y:530,w:131,h:560},{x:1404,y:598,w:66,h:372},{x:1502,y:634,w:42,h:300}]},
 ];
 const wingOf=i=>Math.floor(i/4), slotOf=i=>i%4;
@@ -425,7 +444,7 @@ const wingOf=i=>Math.floor(i/4), slotOf=i=>i%4;
 function rnd(seed){let s=0;for(const ch of seed)s=(s*31+ch.charCodeAt(0))|0;return()=>((s=(s*1103515245+12345)|0)>>>0)/4294967296}
 document.documentElement.style.setProperty('--tex',`url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .35 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")`);
 
-/* â”€â”€â”€â”€â”€ build wings â”€â”€â”€â”€â”€ */
+/* ───── build wings ───── */
 const par=document.getElementById('par'), tip=document.getElementById('tip');
 const wingEls=WINGS.map((w,wi)=>{
   const el=document.createElement('div');el.className='wing';el.style.width=w.W+'px';el.style.height=w.H+'px';
@@ -437,10 +456,16 @@ const wingEls=WINGS.map((w,wi)=>{
     d.innerHTML='<div class="lit"></div><div class="rim"></div><div class="beacon"></div>';
     d.addEventListener('mouseenter',()=>showTip(i));d.addEventListener('mouseleave',()=>{if(i!==cur)hideTip()});
     d.addEventListener('click',()=>openShelf(i));el.appendChild(d)});
+  // the door at the end of the corridor leads to the other wing
+  const dr=document.createElement('div');dr.className='door';
+  Object.assign(dr.style,{left:w.door.x+'px',top:w.door.y+'px',width:w.door.w+'px',height:w.door.h+'px'});
+  dr.innerHTML='<div class="spill"></div><div class="rim"></div><div class="beacon"></div>';
+  dr.addEventListener('mouseenter',()=>showDoorTip(wi));dr.addEventListener('mouseleave',hideTip);
+  dr.addEventListener('click',e=>{e.stopPropagation();travel(1-wi)});el.appendChild(dr);
   par.appendChild(el);return el});
 const nicheEl=i=>wingEls[wingOf(i)].querySelectorAll('.niche')[slotOf(i)];
 
-/* â”€â”€â”€â”€â”€ camera â”€â”€â”€â”€â”€ */
+/* ───── camera ───── */
 const cams=WINGS.map(w=>({fx:w.W/2,fy:w.H/2,z:1}));
 function setCam(wi,fx,fy,z,instant){const w=WINGS[wi],el=wingEls[wi];cams[wi]={fx,fy,z};
   const s=Math.max(innerWidth/w.crop.w,innerHeight/w.crop.h)*1.04*z;
@@ -453,26 +478,52 @@ function walkCam(i){const w=WINGS[wingOf(i)],n=w.niches[slotOf(i)],c=nc(n),depth
 
 let cur=0,curWing=0;
 const wingName=document.getElementById('wingName'),wingcard=document.getElementById('wingcard');
-function showWing(wi,first){
-  const prev=curWing;curWing=wi;wingName.textContent=WINGS[wi].name+' Â· '+WINGS[wi].sub;
+/* Door travel between the wings:
+   1. walk down the corridor into the doorway (camera push, 1.5s)
+   2. warm light floods through the door until it fills the screen
+   3. the other wing appears behind the light, as if you just stepped through its door,
+      and the camera eases back to the hall while the light fades.  Total ≈ 3.2s. */
+const DOOR_MS=3200;
+const doorLight=document.getElementById('doorlight');
+const doorC=w=>({x:w.door.x+w.door.w/2,y:w.door.y+w.door.h/2});
+function showWing(wi,first,onArrive){
+  const prev=curWing;curWing=wi;wingName.textContent=WINGS[wi].name+' · '+WINGS[wi].sub;
   if(first){wingEls[wi].classList.add('on');return}
   if(prev===wi)return;
-  // walk into the old wing's far doorway, then arrive in the new wing
-  const pw=WINGS[prev];setCam(prev,pw.vp.x,pw.vp.y,1.9);
-  setTimeout(()=>wingEls[prev].classList.remove('on'),350);
-  const nw=WINGS[wi];setCam(wi,nw.vp.x,nw.vp.y,1.35,true);
-  document.getElementById('wcK').textContent=nw.sub;document.getElementById('wcH').textContent=nw.name;
-  wingcard.classList.add('on');setTimeout(()=>wingcard.classList.remove('on'),1900);
-  requestAnimationFrame(()=>requestAnimationFrame(()=>wingEls[wi].classList.add('on')));
+  hideTip();document.body.classList.add('travelling');
+  const pw=WINGS[prev],pd=doorC(pw),nw=WINGS[wi],nd=doorC(nw);
+  // 1 — walk into the doorway
+  setCam(prev,pd.x,pd.y,Math.min(5.5,(pw.crop.h*.9)/pw.door.h));
+  // 2 — light pours through the door
+  setTimeout(()=>doorLight.classList.add('on'),850);
+  // 3 — swap wings behind the light, arrive just inside the new wing's door
+  setTimeout(()=>{
+    wingEls[prev].classList.add('instant');wingEls[prev].classList.remove('on');
+    setCam(wi,nd.x,nd.y,2.2,true);wingEls[wi].classList.add('instant','on');
+    void wingEls[wi].offsetWidth;wingEls[wi].classList.remove('instant');wingEls[prev].classList.remove('instant');
+    document.getElementById('wcK').textContent=nw.sub;document.getElementById('wcH').textContent=nw.name;
+    wingcard.classList.add('on');setTimeout(()=>wingcard.classList.remove('on'),1800);
+    setTimeout(()=>{doorLight.classList.remove('on');
+      if(onArrive)onArrive();else setCam(wi,nw.W/2,nw.H/2,1)},80);
+    setTimeout(()=>{setCam(prev,pw.W/2,pw.H/2,1,true);document.body.classList.remove('travelling')},1700);
+  },1500);
 }
+// Clicking a door: walk to the other wing and land on its first genre in the dock.
+function travel(wi){if(document.body.classList.contains('travelling'))return;go(wi*4)}
+function showDoorTip(wi){if(document.body.classList.contains('in-shelf')||document.body.classList.contains('travelling'))return;
+  const r=wingEls[wi].querySelector('.door').getBoundingClientRect(),to=WINGS[1-wi];
+  tip.innerHTML=`<span class="em">🚪</span><b>Walk to ${to.name}</b><small>${to.sub} · click the door</small><i></i>`;
+  tip.style.left=clampX(r.left+r.width/2)+'px';
+  tip.style.top=Math.max(240,r.top-10)+'px';tip.classList.add('on')}
 
 /* mouse depth-parallax */
 addEventListener('mousemove',e=>{if(document.body.classList.contains('in-shelf'))return;const mx=e.clientX/innerWidth-.5,my=e.clientY/innerHeight-.5;
   par.style.transform=`translate3d(${-mx*22}px,${-my*14}px,0) scale(1.02)`});
 
-function showTip(i){if(document.body.classList.contains('in-shelf')||opening)return;const r=nicheEl(i).getBoundingClientRect(),c=CATS[i],mine=c.books.filter(b=>b.s!=='sug').length;
-  tip.innerHTML=`<span class="em">${c.em}</span><b>${c.name}</b><small>${c.books.length} books Â· ${mine} yours Â· click to open</small><i></i>`;
-  tip.style.left=Math.min(innerWidth-190,Math.max(190,r.left+r.width/2))+'px';
+const clampX=x=>{const m=Math.min(190,innerWidth/2);return Math.min(innerWidth-m,Math.max(m,x))};
+function showTip(i){if(document.body.classList.contains('in-shelf')||document.body.classList.contains('travelling')||opening)return;const r=nicheEl(i).getBoundingClientRect(),c=CATS[i],mine=c.books.filter(b=>b.s!=='sug').length;
+  tip.innerHTML=`<span class="em">${c.em}</span><b>${c.name}</b><small>${c.books.length} books · ${mine} yours · click to open</small><i></i>`;
+  tip.style.left=clampX(r.left+r.width/2)+'px';
   tip.style.top=Math.max(240,Math.min(innerHeight-170,r.top+r.height*.34))+'px';tip.classList.add('on');
   document.querySelectorAll('.niche').forEach(e=>e.classList.remove('hot'));nicheEl(i).classList.add('hot')}
 function hideTip(){tip.classList.remove('on');document.querySelectorAll('.niche').forEach(e=>e.classList.remove('hot'))}
@@ -483,10 +534,12 @@ CATS.forEach((c,i)=>{if(i===4){const s=document.createElement('div');s.className
   const b=document.createElement('button');b.className='chip';b.dataset.i=i;b.innerHTML=`<span>${c.em}</span><span class="nm">${c.name}</span>`;
   b.onclick=()=>go(i);chips.appendChild(b)});
 function placePill(){const on=chips.querySelector('.chip.on');if(on){pill.style.left=on.offsetLeft+'px';pill.style.width=on.offsetWidth+'px'}}
-function go(i){hideTip();cur=(i+CATS.length)%CATS.length;const wi=wingOf(cur);
-  if(wi!==curWing){showWing(wi);setTimeout(()=>walkCam(cur),120)}else walkCam(cur);
+function go(i){if(document.body.classList.contains('travelling'))return;
+  hideTip();cur=(i+CATS.length)%CATS.length;const wi=wingOf(cur),crossing=wi!==curWing;
+  // crossing wings always goes through the door; the camera then settles on the chosen niche
+  if(crossing)showWing(wi,false,()=>walkCam(cur));else walkCam(cur);
   chips.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',+c.dataset.i===cur));
-  requestAnimationFrame(placePill);setTimeout(placePill,850);setTimeout(()=>showTip(cur),wi!==curWing?2000:1000)}
+  requestAnimationFrame(placePill);setTimeout(placePill,850);setTimeout(()=>showTip(cur),crossing?DOOR_MS+300:1000)}
 document.getElementById('prev').onclick=()=>go(cur-1);document.getElementById('next').onclick=()=>go(cur+1);
 addEventListener('resize',()=>{WINGS.forEach((w,wi)=>{const c=cams[wi];setCam(wi,c.fx,c.fy,c.z,true)});placePill();layoutCase()});
 addEventListener('keydown',e=>{const inS=document.body.classList.contains('in-shelf');
@@ -499,7 +552,7 @@ function renderStats(bump){const uniq=new Map();CATS.forEach(c=>c.books.forEach(
   document.getElementById('stats').innerHTML=n('read','read')+n('reading','reading')+n('want','on your list')+n('sug','to discover')}
 renderStats();
 
-/* â”€â”€â”€â”€â”€ LONG BOOKCASE: the five-bay carved teak wall (longshelf.jpg, 2752Ã—1536) â”€â”€â”€â”€â”€
+/* ───── LONG BOOKCASE: the five-bay carved teak wall (longshelf.jpg, 2752×1536) ─────
    Measured on the photo: five bays, each with an arched compartment and three shelves below. */
 const WALL_W=2752;
 const BAYS=[{x:344,w:348},{x:773,w:353},{x:1204,w:354},{x:1637,w:351},{x:2071,w:348}];
@@ -511,7 +564,7 @@ const CENTRE_X=BAYS[2].x+BAYS[2].w/2;
 document.getElementById('lanterns').innerHTML=LANTERNS.map(x=>`<div class="lantern2" style="left:${x-120}px;top:307px"></div><div class="pool" style="left:${x-210}px;top:560px;width:420px;height:300px"></div>`).join('');
 const nwrap=document.getElementById('nwrap'),nstage=document.getElementById('nstage'),shelf=document.getElementById('shelf'),caseEl=document.getElementById('case');
 let panX=0,panMin=0,panMaxX=0,sCase=1;
-// Fit the bookcase band (lanterns â†’ base, y 330â€“1290) to the screen height, start centred on
+// Fit the bookcase band (lanterns → base, y 330–1290) to the screen height, start centred on
 // the middle bay (your books), and let the rest of the wall extend off-screen to walk along.
 function layoutCase(live){const head=innerWidth<760?150:104,top=330,bot=1290;sCase=(innerHeight-head)/(bot-top);
   const base=innerWidth/2-CENTRE_X*sCase;
@@ -540,7 +593,7 @@ const OBJ={
  lamp:`<svg width="104" height="112" viewBox="0 0 80 86"><circle cx="40" cy="28" r="26" fill="#ffb347" opacity=".25"/><path d="M40 12 C46 22 45 30 40 34 C35 30 34 22 40 12Z" fill="#ffd36b"/><path d="M14 44 C20 70 60 70 66 44 Z" fill="#c9a24a"/><path d="M10 44 H70" stroke="#e8c27a" stroke-width="4" stroke-linecap="round"/><rect x="34" y="66" width="12" height="10" fill="#a37d42"/><rect x="24" y="76" width="32" height="8" rx="3" fill="#8a6a35"/></svg>`,
 };
 const OLD=['#3b1d12','#2a1a10','#4a2a14','#1f2a22','#3a2f1e','#2d1414','#4a3a22','#1e1e26','#5a3a1a'];
-// Real spine proportions for this wall (~0.26 cm per photo pixel): 300 pages â‰ˆ 30px thick.
+// Real spine proportions for this wall (~0.26 cm per photo pixel): 300 pages ≈ 30px thick.
 const bookW=b=>Math.max(22,Math.min(40,16+b.p/22));
 function bookEl(b,d,lean){const el=document.createElement('div');el.className='book'+(b.s==='sug'?' sug':'');const r=rnd(b.t);
   el.style.cssText=`--w:${bookW(b)}px;--h:${80+r()*16}%;--c1:${b.c[0]};--c2:${b.c[1]};--d:${d}s;${b.c3?`--c3:${b.c3};`:''}${b.ink?`--ink-c:${b.ink};`:''}${lean?`--lean:${lean}deg;margin-left:6px;`:''}`;
@@ -555,11 +608,11 @@ function bookEl(b,d,lean){const el=document.createElement('div');el.className='b
 function fillOld(box,seed,room,d){const r=rnd(seed);let used=0;
   while(true){const w=10+r()*14;if(used+w+2>room)break;const o=document.createElement('div');o.className='old';
     o.style.cssText=`width:${w}px;height:${64+r()*30}%;--c1:${OLD[Math.floor(r()*OLD.length)]};--d:${d+used/1400}s`;box.appendChild(o);used+=w+2}}
-// A compartment = one bay Ã— one shelf level, in photo pixels.
+// A compartment = one bay × one shelf level, in photo pixels.
 function compBox(k,ci){const B=BAYS[k],C=COMPS[ci];return{x:B.x+C.inset,w:B.w-C.inset*2,bottom:C.bottom,h:C.h}}
 function rowEl(R){const row=document.createElement('div');row.className='row';
   Object.assign(row.style,{left:R.x+'px',top:(R.bottom-R.h)+'px',width:R.w+'px',height:R.h+'px'});return row}
-// old volumes | books (+ optional decor) | bookend | old volumes â€” books centred in the compartment
+// old volumes | books (+ optional decor) | bookend | old volumes — books centred in the compartment
 function fillRow(R,books,seed,d,leanLast,decor){const row=rowEl(R);
   const L=document.createElement('div'),Rt=document.createElement('div');
   L.style.cssText='display:flex;align-items:flex-end;gap:2px;justify-content:flex-end;height:100%;flex:none';Rt.style.cssText='display:flex;align-items:flex-end;gap:2px;height:100%;flex:none';
@@ -587,9 +640,9 @@ function openShelf(i){
   const mine=c.books.filter(b=>b.s!=='sug'),sugs=c.books.filter(b=>b.s==='sug');
   document.getElementById('shKick').textContent=`${c.em}  ${WINGS[wi].name}`;
   document.getElementById('shName').textContent=c.name;
-  document.getElementById('shSub').textContent=`${c.books.length} books Â· ${mine.filter(b=>b.s==='read').length} read Â· ${mine.filter(b=>b.s==='reading').length} reading Â· ${sugs.length} best-sellers to discover`;
+  document.getElementById('shSub').textContent=`${c.books.length} books · ${mine.filter(b=>b.s==='read').length} read · ${mine.filter(b=>b.s==='reading').length} reading · ${sugs.length} best-sellers to discover`;
   caseEl.innerHTML='';
-  // Five bays: [house Â· genre object] [best-sellers] [YOUR BOOKS, centre lantern] [best-sellers] [house Â· plant]
+  // Five bays: [house · genre object] [best-sellers] [YOUR BOOKS, centre lantern] [best-sellers] [house · plant]
   const centre=mine.length?mine:sugs.slice(0,3),rest=mine.length?sugs:sugs.slice(3);
   const half=Math.ceil(rest.length/2);
   const content={2:centre,1:rest.slice(0,half),3:rest.slice(half),0:[],4:[]};
@@ -607,21 +660,21 @@ function openShelf(i){
 function closeShelf(){hideFocus();shelf.classList.remove('show');setTimeout(()=>{opening=false;document.body.classList.remove('in-shelf');walkCam(cur);startDust()},350)}
 document.getElementById('back').onclick=closeShelf;
 
-/* â”€â”€â”€â”€â”€ focus card â”€â”€â”€â”€â”€ */
+/* ───── focus card ───── */
 const focus=document.getElementById('focus'),card=document.getElementById('card'),b3d=document.getElementById('b3d'),front=document.getElementById('front'),info=document.getElementById('info');
 let focusOn=false,curEl=null;
 function statusHTML(b){
-  if(b.s==='read')return`<span class="tag read">âœ“ Finished</span><span style="font-size:12.5px;color:var(--ink-3)">Rate it Â· add notes</span>`;
-  if(b.s==='reading')return`<span class="tag reading">â— Reading</span><div class="prog"><div class="bar"><i id="pbar"></i></div><small>Page ${b.page} of ${b.p} Â· ${Math.round(b.prog*100)}% Â· on pace to finish <b style="color:var(--mint)">${b.eta}</b></small></div>
-    <button class="btn primary" id="finishBtn" style="height:36px">âœ“ Mark as finished</button>`;
-  if(b.s==='want')return`<span class="tag want">â˜† On your list</span><button class="btn glass" style="height:32px">Start reading â†’</button>`;
-  return`<span class="tag sug">â˜… Best-seller in this genre</span><button class="btn glass" style="height:32px">ï¼‹ Want to read</button>`}
+  if(b.s==='read')return`<span class="tag read">✓ Finished</span><span style="font-size:12.5px;color:var(--ink-3)">Rate it · add notes</span>`;
+  if(b.s==='reading')return`<span class="tag reading">● Reading</span><div class="prog"><div class="bar"><i id="pbar"></i></div><small>Page ${b.page} of ${b.p} · ${Math.round(b.prog*100)}% · on pace to finish <b style="color:var(--mint)">${b.eta}</b></small></div>
+    <button class="btn primary" id="finishBtn" style="height:36px">✓ Mark as finished</button>`;
+  if(b.s==='want')return`<span class="tag want">☆ On your list</span><button class="btn glass" style="height:32px">Start reading →</button>`;
+  return`<span class="tag sug">★ Best-seller in this genre</span><button class="btn glass" style="height:32px">＋ Want to read</button>`}
 function showFocus(el,b){curEl=el;el.classList.add('active');const r=el.getBoundingClientRect();card.classList.toggle('left',r.left+r.width/2>innerWidth*.52);
   b3d.style.setProperty('--c1',b.c[0]);b3d.style.setProperty('--c2',b.c[1]);
   front.style.cssText=`--c1:${b.c[0]};--c2:${b.c[1]};--ink-c:${b.ink||'#f7efe2'}`;
   front.innerHTML=`<div class="gen"><div class="gk">${b.y}</div><div><div class="gt">${b.t}</div><div class="gr"></div><div class="ga">${b.a}</div></div></div>`+
     (b.isbn?`<img alt="" src="https://covers.openlibrary.org/b/isbn/${b.isbn}-L.jpg?default=false" onload="this.naturalWidth>40&&this.classList.add('ok')" onerror="this.remove()">`:'');
-  info.innerHTML=`<div class="kicker">${CATS[cur].name}</div><h3>${b.t}</h3><div class="by">by <b>${b.a}</b> Â· ${b.y}</div><p class="blurb">${b.blurb}</p>
+  info.innerHTML=`<div class="kicker">${CATS[cur].name}</div><h3>${b.t}</h3><div class="by">by <b>${b.a}</b> · ${b.y}</div><p class="blurb">${b.blurb}</p>
     <div class="meta"><div>Pages<b>${b.p}</b></div><div>Est. read<b>${Math.round(b.p/42)} hrs</b></div><div>Published<b>${b.y}</b></div></div><div class="status">${statusHTML(b)}</div>`;
   document.getElementById('finishBtn')?.addEventListener('click',e=>{e.stopPropagation();finishBook(b)});
   b3d.classList.add('enter');void b3d.offsetWidth;b3d.classList.remove('enter');
@@ -638,7 +691,7 @@ document.getElementById('fclose').addEventListener('click',e=>{e.stopPropagation
 addEventListener('mousemove',e=>{if(!focusOn)return;const nx=e.clientX/innerWidth-.5,ny=e.clientY/innerHeight-.5;const base=card.classList.contains('left')?22:-26;
   b3d.style.setProperty('--ry',(base+nx*16)+'deg');b3d.style.setProperty('--rx',(4-ny*10)+'deg')});
 
-/* â”€â”€â”€â”€â”€ dust â”€â”€â”€â”€â”€ */
+/* ───── dust ───── */
 const cv=document.getElementById('dust'),g=cv.getContext('2d');let P=[],dustOn=false;
 function size(){cv.width=innerWidth*devicePixelRatio;cv.height=innerHeight*devicePixelRatio;g.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0)}
 size();addEventListener('resize',size);
@@ -649,15 +702,15 @@ function tick(){if(document.body.classList.contains('in-shelf')){dustOn=false;re
     g.fillStyle=gr;g.beginPath();g.arc(p.x,p.y,p.r*3,0,6.283);g.fill()}requestAnimationFrame(tick)}
 function startDust(){if(!dustOn){dustOn=true;requestAnimationFrame(tick)}}startDust();
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â• ADD A BOOK â•â•â•â•â•â•â•â•â•â•â•â•â•
+/* ═════════════ ADD A BOOK ═════════════
    Prototype search corpus: in the app this is a Google Books / Open Library title search,
    and the genre comes from matching the book's subjects to your categories. */
 const findBook=t=>{for(const c of CATS)for(const b of c.books)if(b.t===t)return b};
 const CANDS=[
- {t:'Finding Ultra',a:'Rich Roll',p:304,y:2012,isbn:'9780307952196',c:['#1d6fa5','#0a2f4a'],cat:'endure',subj:['ultramarathon','plant-based diet','ironman','reinvention'],blurb:'From overweight lawyer to one of the worldâ€™s fittest men â€” a plant-powered ultra-endurance transformation.'},
+ {t:'Finding Ultra',a:'Rich Roll',p:304,y:2012,isbn:'9780307952196',c:['#1d6fa5','#0a2f4a'],cat:'endure',subj:['ultramarathon','plant-based diet','ironman','reinvention'],blurb:'From overweight lawyer to one of the world’s fittest men — a plant-powered ultra-endurance transformation.'},
  {ref:"Can't Hurt Me",cat:'tough',subj:['navy seal','mental toughness','ultrarunning','memoir']},
- {t:'Ikigai',a:'HÃ©ctor GarcÃ­a',p:208,y:2016,isbn:'9780143130727',c:['#d94c3d','#6e1c14'],cat:'spirit',subj:['purpose','longevity','japanese philosophy','mindfulness'],blurb:'The Japanese idea of a reason to get up in the morning â€” and what the worldâ€™s longest-lived people teach about purpose.'},
- {t:'The Alchemist',a:'Paulo Coelho',p:208,y:1988,isbn:'9780062315007',c:['#e0a83a','#7a4a10'],ink:'#2a1606',cat:'spirit',subj:['spiritual journey','destiny','fable'],blurb:'A shepherdâ€™s journey across the desert in search of treasure â€” and of his Personal Legend.'},
+ {t:'Ikigai',a:'Héctor García',p:208,y:2016,isbn:'9780143130727',c:['#d94c3d','#6e1c14'],cat:'spirit',subj:['purpose','longevity','japanese philosophy','mindfulness'],blurb:'The Japanese idea of a reason to get up in the morning — and what the world’s longest-lived people teach about purpose.'},
+ {t:'The Alchemist',a:'Paulo Coelho',p:208,y:1988,isbn:'9780062315007',c:['#e0a83a','#7a4a10'],ink:'#2a1606',cat:'spirit',subj:['spiritual journey','destiny','fable'],blurb:'A shepherd’s journey across the desert in search of treasure — and of his Personal Legend.'},
  {ref:'Atomic Habits',cat:'focus',subj:['habits','behaviour change','productivity']},
  {t:'The Rudest Book Ever',a:'Shwetabh Gangwar',p:256,y:2017,c:['#151515','#050505'],c3:'#e8413c',cat:'tough',subj:['self-reliance','critical thinking','indian self-help'],blurb:'A blunt Indian self-help book on thinking for yourself and dropping the opinions that hold you back.'},
 ].map(x=>x.ref?{...findBook(x.ref),cat:x.cat,subj:x.subj,existing:true}:x);
@@ -666,27 +719,27 @@ const miniCover=b=>`<div class="mini" style="--c1:${b.c[0]};--c2:${b.c[1]}"><spa
 const catOf=b=>CATS.findIndex(c=>c.id===b.cat);
 const isMineAuthor=a=>CATS.some(c=>c.books.some(b=>b.s!=='sug'&&b.a===a));
 function openAdd(){
-  sheet.innerHTML=`<button class="x" id="addX">âœ•</button><div class="kicker">Add to your library</div><h3>Which book did you bring home?</h3>
-    <label class="search"><span style="color:var(--gold)">âŒ•</span><input id="q" placeholder="Search by title or authorâ€¦" autocomplete="off"></label><div class="results" id="results"></div>`;
+  sheet.innerHTML=`<button class="x" id="addX">✕</button><div class="kicker">Add to your library</div><h3>Which book did you bring home?</h3>
+    <label class="search"><span style="color:var(--gold)">⌕</span><input id="q" placeholder="Search by title or author…" autocomplete="off"></label><div class="results" id="results"></div>`;
   addEl.classList.add('on');document.getElementById('addX').onclick=closeAdd;
   const q=document.getElementById('q');q.oninput=()=>renderResults(q.value);renderResults('');setTimeout(()=>q.focus(),80)}
 function closeAdd(){addEl.classList.remove('on')}
 function renderResults(q){const s=q.trim().toLowerCase();
   const list=CANDS.filter(b=>!s||b.t.toLowerCase().includes(s)||b.a.toLowerCase().includes(s));
   document.getElementById('results').innerHTML=list.map((b,k)=>{const c=CATS[catOf(b)];
-    return`<div class="res" data-k="${CANDS.indexOf(b)}" style="animation-delay:${k*.05}s">${miniCover(b)}<div><b>${b.t}</b><small>${b.a} Â· ${b.y} Â· ${b.p} pages</small></div>
+    return`<div class="res" data-k="${CANDS.indexOf(b)}" style="animation-delay:${k*.05}s">${miniCover(b)}<div><b>${b.t}</b><small>${b.a} · ${b.y} · ${b.p} pages</small></div>
       <div class="gchip">${c.em} ${c.name}<em>${b.existing?'best-seller on your shelf':'new to your library'}</em></div></div>`}).join('')||
     `<p style="color:var(--ink-3);padding:18px 6px">No match in this demo. In the app this searches every book on Google Books.</p>`;
   document.querySelectorAll('.res').forEach(r=>r.onclick=()=>pickBook(CANDS[+r.dataset.k]))}
 function pickBook(b){const ci=catOf(b),c=CATS[ci],w=WINGS[wingOf(ci)],fresh=!isMineAuthor(b.a);let status='want';
-  sheet.innerHTML=`<button class="x" id="addX">âœ•</button><div class="kicker"><a id="addBack" style="cursor:pointer">â€¹ Back to search</a></div>
+  sheet.innerHTML=`<button class="x" id="addX">✕</button><div class="kicker"><a id="addBack" style="cursor:pointer">‹ Back to search</a></div>
     <div class="pick" style="margin-top:14px"><div class="pickcov">${miniCover(b)}</div><div>
-      <h4>${b.t}</h4><div class="by">by <b style="color:var(--ink)">${b.a}</b> Â· ${b.y} Â· ${b.p} pages</div>
-      <div class="detect" id="detect"><div class="scan" id="scan">Reading the bookâ€™s subjectsâ€¦</div>
+      <h4>${b.t}</h4><div class="by">by <b style="color:var(--ink)">${b.a}</b> · ${b.y} · ${b.p} pages</div>
+      <div class="detect" id="detect"><div class="scan" id="scan">Reading the book’s subjects…</div>
         <div class="subj">${b.subj.map((s,k)=>`<span style="animation-delay:${.25+k*.22}s">${s}</span>`).join('')}</div>
-        <div class="hit">â†’ ${c.em} ${c.name}<small>${w.name} Â· niche ${slotOf(ci)+1} of 4</small></div>
-        ${fresh?`<div class="newauthor">âœ¦ ${b.a} is a new author in your library</div>`:''}</div>
-      <div class="seg" id="seg"><button data-s="want" class="on">â˜† Want to read</button><button data-s="reading">â— Reading</button><button data-s="read">âœ“ Finished</button></div>
+        <div class="hit">→ ${c.em} ${c.name}<small>${w.name} · niche ${slotOf(ci)+1} of 4</small></div>
+        ${fresh?`<div class="newauthor">✦ ${b.a} is a new author in your library</div>`:''}</div>
+      <div class="seg" id="seg"><button data-s="want" class="on">☆ Want to read</button><button data-s="reading">● Reading</button><button data-s="read">✓ Finished</button></div>
       <button class="place" id="placeBtn" disabled>Place it on the shelf</button></div></div>`;
   document.getElementById('addX').onclick=closeAdd;document.getElementById('addBack').onclick=openAdd;
   document.querySelectorAll('#seg button').forEach(x=>x.onclick=()=>{status=x.dataset.s;document.querySelectorAll('#seg button').forEach(y=>y.classList.toggle('on',y===x))});
@@ -699,10 +752,10 @@ async function placeBook(b,status,ci,fresh){
   let book=b.existing?findBook(b.t):null;
   if(book){book.s=status;book.isNew=true}
   else{book={t:b.t,a:b.a,p:b.p,y:b.y,isbn:b.isbn,c:b.c,c3:b.c3,ink:b.ink,blurb:b.blurb,s:status,isNew:true};CATS[ci].books.push(book)}
-  if(status==='reading')Object.assign(book,{prog:.01,page:1,eta:'â€”'});
+  if(status==='reading')Object.assign(book,{prog:.01,page:1,eta:'—'});
   if(document.body.classList.contains('in-shelf')){closeShelf();await wait(900)}
   const crossing=wingOf(ci)!==curWing;
-  go(ci);await wait(crossing?2600:1500);           // walk through the house to the right niche
+  go(ci);await wait(crossing?DOOR_MS+900:1500);    // walk (through the door if needed) to the right niche
   openShelf(ci);await wait(780+1100);             // dive in and let the wall settle
   const el=caseEl.querySelector('.book[data-new]');if(!el)return;
   el.classList.add('open');await wait(650);        // neighbours slide apart to open a gap
@@ -714,7 +767,7 @@ async function placeBook(b,status,ci,fresh){
   await wait(700);
   el.style.animation='none';el.style.opacity=1;el.classList.remove('arriving','open','drop');delete el.dataset.new;book.isNew=false;
   renderStats(status);
-  toast(book,`Placed in ${CATS[ci].name}`,`${book.t} Â· ${book.a}${fresh?' Â· new author added':''}`);
+  toast(book,`Placed in ${CATS[ci].name}`,`${book.t} · ${book.a}${fresh?' · new author added':''}`);
 }
 let toastT=0;
 function toast(b,title,sub){const t=document.getElementById('toast');t.innerHTML=`${miniCover(b)}<div><b>${title}</b><small>${sub}</small></div>`;
@@ -723,18 +776,18 @@ document.getElementById('addBtn').onclick=openAdd;
 document.getElementById('addVeil').onclick=closeAdd;
 addEventListener('keydown',e=>{if(e.key==='Escape'&&addEl.classList.contains('on')){closeAdd();e.stopImmediatePropagation()}},true);
 
-/* â•â•â•â•â•â•â•â•â•â•â•â•â• FINISH A BOOK â•â•â•â•â•â•â•â•â•â•â•â•â• */
+/* ═════════════ FINISH A BOOK ═════════════ */
 function finishBook(b){
   const btn=document.getElementById('finishBtn');if(btn)btn.disabled=true;
   b3d.classList.remove('spin');void b3d.offsetWidth;b3d.classList.add('spin');setTimeout(()=>b3d.classList.remove('spin'),1500);
   const today=new Date(),ds=today.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
-  setTimeout(()=>{front.insertAdjacentHTML('beforeend',`<div class="seal">Finished<small>à¤ªà¥‚à¤°à¥à¤£ Â· ${ds}</small></div>`);
+  setTimeout(()=>{front.insertAdjacentHTML('beforeend',`<div class="seal">Finished<small>पूर्ण · ${ds}</small></div>`);
     requestAnimationFrame(()=>front.querySelector('.seal').classList.add('hit'));
     if(innerWidth>760){card.classList.add('shake');setTimeout(()=>card.classList.remove('shake'),500)}},700);
   setTimeout(petals,760);
   setTimeout(()=>{b.s='read';b.finished=ds;if(curEl)curEl.dataset.finished='1';
     const st=info.querySelector('.status');
-    st.innerHTML=`<span class="tag read">âœ“ Finished Â· ${ds}</span><div class="stars" id="stars">${[1,2,3,4,5].map(n=>`<button data-n="${n}" style="animation-delay:${.1+n*.09}s" aria-label="${n} stars">â˜…</button>`).join('')}</div><span style="font-size:12px;color:var(--ink-3)">${b.p} pages Â· rate it</span>`;
+    st.innerHTML=`<span class="tag read">✓ Finished · ${ds}</span><div class="stars" id="stars">${[1,2,3,4,5].map(n=>`<button data-n="${n}" style="animation-delay:${.1+n*.09}s" aria-label="${n} stars">★</button>`).join('')}</div><span style="font-size:12px;color:var(--ink-3)">${b.p} pages · rate it</span>`;
     st.querySelectorAll('.stars button').forEach(x=>x.onclick=e=>{e.stopPropagation();b.rating=+x.dataset.n;st.querySelectorAll('.stars button').forEach(y=>y.classList.toggle('on',+y.dataset.n<=b.rating))});
     renderStats('read')},1300);
 }
@@ -754,7 +807,7 @@ function petTick(){px.clearRect(0,0,innerWidth,innerHeight);let alive=0;
   PET=PET.filter(p=>p.y<=innerHeight+30);
   if(alive)requestAnimationFrame(petTick);else{petOn=false;px.clearRect(0,0,innerWidth,innerHeight)}}
 
-/* â”€â”€â”€â”€â”€ intro â”€â”€â”€â”€â”€ */
+/* ───── intro ───── */
 setCam(0,WINGS[0].W/2,WINGS[0].H/2,1,true);showWing(0,true);
 setTimeout(()=>go(0),900);
 </script>

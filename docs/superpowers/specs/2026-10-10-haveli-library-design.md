@@ -30,7 +30,17 @@ It does three jobs:
   - **Sandhya Mahal** (west wing, dusk) — `hallB.jpg`.
 - The 4 nearest bookcase niches in each wing are the 8 genres. They are clickable hotspots defined in photo-pixel coordinates and carried by the same transform as the photo, so they stay aligned under every camera move and resize.
 - **Living light:** flickering lantern glows (screen blend), sun rays in Surya Mahal, floating dust (canvas, paused when hidden), and mouse depth-parallax.
-- **Walking:** ← → keys, the dock, or tapping a niche moves the camera toward it (deeper push-in for farther niches). Moving between the 4th and 5th genre walks through the far doorway into the other wing; the wing's name fades in.
+- **Walking:** ← → keys, the dock, or tapping a niche moves the camera toward it (deeper push-in for farther niches).
+- **Door travel between the wings.** Each hall has a door at the centre of the far end of the corridor, measured on the photos:
+  - Surya Mahal: an open doorway, x 1295–1430, y 696–918
+  - Sandhya Mahal: a carved door under the arch, x 1700–1830, y 680–895
+  
+  Hovering a door gives it a gold frame and a warm light spill, and a label says "Walk to <other wing>". Clicking it runs the transition (about 3.2 s):
+  1. The camera walks down the corridor into the doorway (1.5 s).
+  2. From 0.85 s, warm light floods through the door until it fills the screen.
+  3. Behind the light, the wings swap and you appear just inside the other wing's door; the camera eases back while the light fades and the wing's name fades in.
+  
+  You land on that wing's first genre. Crossing wings from the dock or the ← → keys always uses this same door walk. Niches, doors and the dock are disabled while travelling, and genre labels are suppressed until you arrive. Under reduced motion this becomes a plain cross-fade through the light colour.
 - **Hover:** a gold rim and warm light on the arch, plus a label (genre, counts) placed in screen space so it stays readable. Labels never appear while a shelf is open.
 - The generator watermark in each photo's bottom-right corner is excluded by the camera's crop bounds.
 
