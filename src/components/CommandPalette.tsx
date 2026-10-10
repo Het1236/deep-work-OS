@@ -6,7 +6,7 @@ import { useTheme } from '@/components/ThemeProvider'
 import {
   LayoutDashboard, Trophy, Brain, CheckCircle2, FolderKanban, Target, BookOpen,
   Calendar, ClipboardList, Timer, Wallet, Database, Sparkles, Users, Settings,
-  Sun, Moon, Plus, Search, Activity,
+  Sun, Moon, Plus, Search, Activity, Library,
 } from 'lucide-react'
 
 type Item = { label: string; href?: string; action?: () => void; icon: React.ElementType; keywords?: string }
@@ -32,6 +32,7 @@ export default function CommandPalette() {
     { label: 'Planner', href: '/planner', icon: ClipboardList },
     { label: 'Focus Timer', href: '/timer', icon: Timer, keywords: 'session pomodoro' },
     { label: 'Budget', href: '/budget', icon: Wallet, keywords: 'money expense finance' },
+    { label: 'Library', href: '/library', icon: Library, keywords: 'books reading haveli' },
     { label: 'Second Brain', href: '/second-brain', icon: Database, keywords: 'notes' },
     { label: 'AI Reports', href: '/ai-report', icon: Sparkles },
     { label: 'Group', href: '/group', icon: Users },

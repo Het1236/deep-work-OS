@@ -37,7 +37,10 @@ async function lookup(title, author) {
   const docs = ((await getJson(url)).docs || []).filter(d => matches(d, title, author))
   // prefer the work with a cover, then the most editions (the canonical one)
   docs.sort((a, b) => (!!b.cover_i - !!a.cover_i) || ((b.edition_count || 0) - (a.edition_count || 0)))
-  return docs[0] || null
+  if (docs[0]) return docs[0]
+  // "Raavan: Enemy of Aryavarta" is often catalogued as just "Raavan" — retry with the main title
+  const main = title.split(/[:—–]/)[0].trim()
+  return main !== title && main.length > 3 ? lookup(main, author) : null
 }
 
 const cover = d => (d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : null)

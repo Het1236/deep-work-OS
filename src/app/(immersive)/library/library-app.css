@@ -1,0 +1,35 @@
+/* App-only additions on top of the generated prototype styles (library.css). */
+.hv-mount{position:fixed;inset:0;background:#070504}
+.hv-root .wing picture{display:contents}
+.hv-root #nstage picture{display:contents}
+
+/* exit back to Life OS, above the title */
+.hv-root .hv-exit{position:fixed;top:22px;left:46px;z-index:11;height:34px;padding:0 14px 0 10px;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--ink-2);
+  transition:color .3s, transform .3s var(--ease-out)}
+.hv-root .hv-exit:hover{color:var(--ink);transform:translateX(-2px)}
+.hv-root.in-shelf .hv-exit{opacity:0;pointer-events:none}
+.hv-root .brand{top:72px}
+
+/* disabled actions that arrive in later updates */
+.hv-root .hv-btn:disabled{opacity:.45;cursor:default;transform:none}
+.hv-root .stars button:disabled{cursor:default}
+
+/* inline save error on the book card */
+.hv-root .hv-err{margin-top:14px;padding:10px 14px;border-radius:12px;font-size:13px;color:#ffd2c8;background:rgba(178,28,22,.18);border:1px solid rgba(255,120,100,.35)}
+
+/* load failure screen */
+.hv-error{position:fixed;inset:0;z-index:60;display:grid;place-content:center;gap:10px;text-align:center;background:#070504;color:#f5eee4;font-family:Inter,system-ui,sans-serif}
+.hv-error small{color:#8f8274}
+.hv-error button{margin-top:10px;color:#e0bd7e;background:none;border:1px solid rgba(224,189,126,.4);border-radius:999px;padding:8px 16px;cursor:pointer}
+
+@media (max-width:760px){
+  .hv-root .hv-exit{top:14px;left:16px;height:32px}
+  .hv-root .brand{top:56px}
+}
+
+/* reduced motion: cross-fades only — no camera dives, dust, petals or spin */
+@media (prefers-reduced-motion: reduce){
+  .hv-root *{animation-duration:.001ms!important;animation-iteration-count:1!important}
+  .hv-root .wing,.hv-root #nstage,.hv-root #shelf,.hv-root #doorlight{transition-duration:.35s!important;transition-timing-function:ease!important}
+  .hv-root #dust,.hv-root #petals{display:none}
+}

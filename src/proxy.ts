@@ -33,9 +33,13 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser()
 
+  // Dev-only preview pages (e.g. /dev/library) render local fixtures without signing in.
+  // They also refuse to render in production builds, so this never opens anything in prod.
+  const devPreview = process.env.NODE_ENV === 'development' && request.nextUrl.pathname.startsWith('/dev/')
+
   // Protected routes
   if (
-    !user &&
+    !user && !devPreview &&
     !request.nextUrl.pathname.startsWith('/login') &&
     !request.nextUrl.pathname.startsWith('/signup') &&
     !request.nextUrl.pathname.startsWith('/auth')
@@ -62,6 +66,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Exclude API routes (they do their own auth), PWA assets, and static files
-    '/((?!api|manifest.webmanifest|sw.js|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|json|js)$).*)',
+    '/((?!api|manifest.webmanifest|sw.js|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|json|js)$).*)',
   ],
 }

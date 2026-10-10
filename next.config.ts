@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // A stray package-lock.json in the user's home folder made Turbopack treat C:\Users\hetpa as the
+  // workspace root (tailwindcss resolve errors, dev crashes). Pin the root to this project.
+  turbopack: { root: __dirname },
   async headers() {
     return [
       {

@@ -8,7 +8,7 @@ import { getBucketCounts } from '@/lib/data'
 import {
   LayoutDashboard, Trophy, Brain, CheckCircle2,
   FolderKanban, Target, BookOpen, Calendar, Inbox, Dumbbell,
-  Sparkles, Users, Zap, Timer, Database, Plus, ClipboardList, Wallet, Settings, Activity
+  Sparkles, Users, Zap, Timer, Database, Plus, ClipboardList, Wallet, Settings, Activity, Library
 } from 'lucide-react'
 
 const navItems = [
@@ -25,6 +25,7 @@ const navItems = [
   { icon: ClipboardList, label: 'Planner', href: '/planner' },
   { icon: Timer, label: 'Focus Timer', href: '/timer' },
   { icon: Wallet, label: 'Budget', href: '/budget' },
+  { icon: Library, label: 'Library', href: '/library' },
   { icon: Dumbbell, label: 'Fitness', href: '/fitness' },
   { icon: Database, label: 'Second Brain', href: '/second-brain' },
   { icon: Sparkles, label: 'AI Reports', href: '/ai-report' },

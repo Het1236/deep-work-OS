@@ -50,3 +50,4 @@ next-env.d.ts
 scripts/library-seed.json
 scripts/library-seed.sql
 scripts/library-curated.sql
+public/dev/
