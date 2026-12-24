@@ -2,16 +2,19 @@
 
 import { useState, useEffect, useCallback } from 'react'
 import { useUser } from '@/components/UserContext'
+import Link from 'next/link'
+import type { LifeParts } from '@/lib/life-score'
 import {
   Loader2, Activity, Brain, CheckCircle2, BookOpen, TrendingUp, TrendingDown,
   Sparkles, Target, Wallet, Flame,
 } from 'lucide-react'
 
-type Breakdown = { focus: number; habits: number; money: number; goals: number }
+type Breakdown = LifeParts
 type Corr = { text: string; tone: 'insight' | 'positive' | 'warning' }
 type Ev = { date: string; ts: string; kind: string; text: string }
 type Life = {
-  lifeScore: number
+  lifeScore: number | null
+  unsortedPct: number
   breakdown: Breakdown
   correlations: Corr[]
   timeline: Ev[]
@@ -72,8 +75,9 @@ export default function LifePage() {
     )
   }
 
-  const score = data?.lifeScore ?? 0
-  const verdict = score >= 75 ? 'Thriving' : score >= 55 ? 'On track' : score >= 35 ? 'Finding rhythm' : 'Rebuilding'
+  const known = typeof data?.lifeScore === 'number', score = data?.lifeScore ?? 0
+  const counted = BREAKDOWN_META.filter(b => data?.breakdown[b.key] != null).map(b => b.label.toLowerCase())
+  const verdict = !data ? 'Did not load' : !known ? 'Not enough yet' : score >= 75 ? 'Thriving' : score >= 55 ? 'On track' : score >= 35 ? 'Finding rhythm' : 'Rebuilding'
 
   return (
     <div className="life-page">
@@ -90,14 +94,14 @@ export default function LifePage() {
           <div className="life-ring-wrap">
             <Ring pct={score} />
             <div className="life-ring-center">
-              <div className="life-score-num">{score}</div>
+              <div className="life-score-num">{known ? score : '–'}</div>
               <div className="life-score-of">/ 100</div>
             </div>
           </div>
           <div>
             <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.25rem', fontWeight: 600 }}>{verdict}</div>
             <div style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)', marginTop: 2 }}>
-              {data?.stats.weekHours}h deep work · {data?.stats.activeGoals} active goals this week
+              {!data ? 'Check your internet and open this page again.' : known ? `Based on ${new Intl.ListFormat('en').format(counted)}.` : 'Record at least two of focus, habits, money and goals to get a score.'}
             </div>
           </div>
         </div>
@@ -106,19 +110,24 @@ export default function LifePage() {
           <div className="bg-card-title" style={{ fontWeight: 600, marginBottom: 'var(--space-md)' }}>Score breakdown</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             {BREAKDOWN_META.map(({ key, label, icon: Icon }) => {
-              const v = data?.breakdown[key] ?? 0
+              const v = data?.breakdown[key] ?? null
               return (
                 <div key={key}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5, fontSize: '0.8125rem' }}>
                     <Icon size={14} style={{ color: 'var(--accent)' }} />
                     <span style={{ flex: 1, color: 'var(--text-secondary)' }}>{label}</span>
-                    <span className="text-mono" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{v}</span>
+                    <span className="text-mono" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{v ?? <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>Nothing in 30 days</span>}</span>
                   </div>
-                  <div className="life-bar-track"><div className="life-bar-fill" style={{ width: `${v}%` }} /></div>
+                  <div className="life-bar-track"><div className="life-bar-fill" style={{ width: `${v ?? 0}%` }} /></div>
                 </div>
               )
             })}
           </div>
+          {data?.breakdown.money != null && data.unsortedPct >= 30 && (
+            <p style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', marginTop: 14 }}>
+              {data.unsortedPct}% of this month&apos;s spending has no real category, so Money may look better than it is. <Link href="/budget" style={{ color: 'var(--accent)' }}>Sort it</Link>
+            </p>
+          )}
         </div>
       </div>
 

@@ -21,7 +21,7 @@ export type Ph = {
 export const PhContext = createContext<Ph | null>(null)
 export const usePh = () => useContext(PhContext)!
 
-const PARENT: Partial<Record<View, View>> = { focus: 'rooms', story: 'rooms', library: 'rooms', close: 'rooms', ask: 'rooms', udhaar: 'rooms', health: 'money', catchup: 'health', payments: 'money', entry: 'money', wallet: 'money' }
+const PARENT: Partial<Record<View, View>> = { focus: 'rooms', story: 'rooms', library: 'rooms', close: 'rooms', ask: 'rooms', udhaar: 'rooms', health: 'money', catchup: 'health', payments: 'money', entry: 'money', wallet: 'money', payees: 'money', payee: 'money' }
 export const tabOf = (v: View): View => { let t = v; while (PARENT[t]) t = PARENT[t]!; return t }
 
 export function Screen({ ground, ox = '50%', tabbed, className = '', children, style }: { ground?: string; ox?: string; tabbed?: boolean; className?: string; children: ReactNode; style?: CSSProperties }) {

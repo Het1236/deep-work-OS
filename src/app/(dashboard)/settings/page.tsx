@@ -7,9 +7,12 @@ import { getProfile, updateProfile, getNotificationSettings, updateNotificationS
 import type { Profile, NotificationSettings } from '@/lib/types'
 import TelegramConnect from './TelegramConnect'
 import PhoneCapture from './PhoneCapture'
+import PasswordForm from './PasswordForm'
+import { useTheme } from '@/components/ThemeProvider'
 
 export default function SettingsPage() {
   const { userId } = useUser()
+  const { theme, setTheme } = useTheme()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -110,19 +113,8 @@ export default function SettingsPage() {
           <div className="settings-field">
             <label className="settings-label">Theme</label>
             <div className="settings-toggle-group">
-              <button className="settings-toggle settings-toggle-active">Dark</button>
-              <button className="settings-toggle" disabled>Light (Coming Soon)</button>
-            </div>
-          </div>
-          <div className="settings-field">
-            <label className="settings-label">Accent Color</label>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              {['#4CAF7D', '#5B9BD5', '#F5A623', '#E74C3C', '#9B59B6'].map(c => (
-                <button
-                  key={c}
-                  className={`color-swatch ${c === '#4CAF7D' ? 'color-active' : ''}`}
-                  style={{ background: c }}
-                />
+              {(['dark', 'light'] as const).map(t => (
+                <button key={t} type="button" className={`settings-toggle ${theme === t ? 'settings-toggle-active' : ''}`} aria-pressed={theme === t} onClick={() => setTheme(t)}>{t === 'dark' ? 'Dark' : 'Light'}</button>
               ))}
             </div>
           </div>
@@ -174,8 +166,7 @@ export default function SettingsPage() {
         {/* Security */}
         <div className="settings-section card">
           <h3 className="settings-section-title"><Shield size={16} /> Security</h3>
-          <button className="btn btn-secondary" style={{ width: '100%' }}>Change Password</button>
-          <button className="btn btn-ghost" style={{ width: '100%', marginTop: '8px', color: 'var(--status-danger)' }}>Delete Account</button>
+          <PasswordForm />
         </div>
 
         {/* Telegram Capture */}
@@ -196,8 +187,6 @@ export default function SettingsPage() {
         .settings-toggle { padding: var(--space-sm) var(--space-lg); font-size: 0.8125rem; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: var(--text-secondary); cursor: pointer; font-family: var(--font-sans); }
         .settings-toggle-active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
         .settings-toggle:disabled { opacity: 0.4; cursor: not-allowed; }
-        .color-swatch { width: 28px; height: 28px; border-radius: var(--radius-full); border: 2px solid transparent; cursor: pointer; padding: 0; }
-        .color-active { border-color: white; box-shadow: 0 0 0 2px var(--accent); }
         .settings-switch-row { display: flex; align-items: center; justify-content: space-between; font-size: 0.875rem; color: var(--text-secondary); }
         .switch { width: 36px; height: 20px; border-radius: var(--radius-full); background: var(--bg-hover); position: relative; cursor: pointer; transition: background var(--transition-fast); }
         .switch::after { content: ''; position: absolute; width: 16px; height: 16px; border-radius: var(--radius-full); background: var(--text-tertiary); top: 2px; left: 2px; transition: all var(--transition-fast); }

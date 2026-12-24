@@ -1,5 +1,6 @@
 'use client'
 
+import { localYmd } from '@/lib/nutrition'
 import { useEffect, useState, useRef } from 'react'
 import { useUser } from '@/components/UserContext'
 import { createSession, endSession, discardSession, awardXP, checkAndAwardBadges, calculateLevel, getActiveTasks, updateTaskStatus, getProjects } from '@/lib/data'
@@ -179,7 +180,7 @@ export default function FocusTimerPage() {
         const session = await createSession({
           user_id: userId,
           started_at: new Date().toISOString(),
-          session_date: new Date().toISOString().split('T')[0],
+          session_date: localYmd(),
         })
         startTimer(session.id, mode)
         setDistractions([]) // reset session distractions
@@ -203,7 +204,7 @@ export default function FocusTimerPage() {
         
         const validTasks = tasks.filter(t => !t.project_id || activeProjectIds.has(t.project_id))
         
-        const todayStr = new Date().toISOString().split('T')[0]
+        const todayStr = localYmd()
         validTasks.sort((a, b) => {
           if (a.scheduled_date === todayStr && b.scheduled_date !== todayStr) return -1;
           if (a.scheduled_date !== todayStr && b.scheduled_date === todayStr) return 1;
@@ -521,7 +522,7 @@ export default function FocusTimerPage() {
                       }}
                     />
                     <span className="task-title" style={{ textDecoration: selectedTaskIds.has(task.id) ? 'line-through' : 'none' }}>
-                      {task.title} {task.scheduled_date === new Date().toISOString().split('T')[0] && <span className="today-badge">Today</span>}
+                      {task.title} {task.scheduled_date === localYmd() && <span className="today-badge">Today</span>}
                     </span>
                   </label>
                 )) : <div className="text-secondary text-sm">No active tasks found.</div>}

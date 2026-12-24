@@ -3,11 +3,8 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTheme } from '@/components/ThemeProvider'
-import {
-  LayoutDashboard, Trophy, Brain, CheckCircle2, FolderKanban, Target, BookOpen,
-  Calendar, ClipboardList, Timer, Wallet, Database, Sparkles, Users, Settings,
-  Sun, Moon, Plus, Search, Activity, Library,
-} from 'lucide-react'
+import { Sun, Moon, Plus, Search } from 'lucide-react'
+import { NAV } from '@/components/layout/nav'
 
 type Item = { label: string; href?: string; action?: () => void; icon: React.ElementType; keywords?: string }
 
@@ -20,23 +17,7 @@ export default function CommandPalette() {
   const inputRef = useRef<HTMLInputElement>(null)
 
   const items: Item[] = useMemo(() => [
-    { label: 'Dashboard', href: '/', icon: LayoutDashboard },
-    { label: 'Life Insights', href: '/life', icon: Activity, keywords: 'score correlations timeline' },
-    { label: 'Scoreboard', href: '/scoreboard', icon: Trophy },
-    { label: 'Evolution', href: '/evolution', icon: Brain },
-    { label: 'Habits', href: '/habits', icon: CheckCircle2 },
-    { label: 'Projects', href: '/projects', icon: FolderKanban },
-    { label: 'Goals', href: '/goals', icon: Target },
-    { label: 'Journals', href: '/journal', icon: BookOpen },
-    { label: 'Calendar', href: '/calendar', icon: Calendar },
-    { label: 'Planner', href: '/planner', icon: ClipboardList },
-    { label: 'Focus Timer', href: '/timer', icon: Timer, keywords: 'session pomodoro' },
-    { label: 'Budget', href: '/budget', icon: Wallet, keywords: 'money expense finance' },
-    { label: 'Library', href: '/library', icon: Library, keywords: 'books reading haveli' },
-    { label: 'Second Brain', href: '/second-brain', icon: Database, keywords: 'notes' },
-    { label: 'AI Reports', href: '/ai-report', icon: Sparkles },
-    { label: 'Group', href: '/group', icon: Users },
-    { label: 'Settings', href: '/settings', icon: Settings, keywords: 'telegram connect profile' },
+    ...NAV.flatMap(g => g.items),
     { label: 'New Focus Session', href: '/timer', icon: Plus, keywords: 'start deep work' },
     { label: theme === 'light' ? 'Switch to Dark theme' : 'Switch to Light theme', action: toggleTheme, icon: theme === 'light' ? Moon : Sun, keywords: 'theme appearance dark light claude' },
   ], [theme, toggleTheme])

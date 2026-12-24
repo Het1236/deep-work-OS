@@ -1,5 +1,6 @@
 'use client'
 
+import { localYmd } from '@/lib/nutrition'
 import { BookOpen, Plus, Heart, Zap, Sun, Save, Loader2, X } from 'lucide-react'
 import { useState, useEffect, useCallback } from 'react'
 import { useUser } from '@/components/UserContext'
@@ -15,7 +16,7 @@ export default function JournalPage() {
   const [entries, setEntries] = useState<JournalEntry[]>([])
   const [loading, setLoading] = useState(true)
   
-  const today = new Date().toISOString().split('T')[0]
+  const today = localYmd()
   const [selectedDate, setSelectedDate] = useState<string>(today)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -24,7 +25,7 @@ export default function JournalPage() {
   const last14Days = Array.from({ length: 14 }, (_, i) => {
     const d = new Date()
     d.setDate(d.getDate() - (13 - i))
-    return d.toISOString().split('T')[0]
+    return localYmd(d)
   })
 
   // Edit form state

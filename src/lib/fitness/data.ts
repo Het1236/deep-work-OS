@@ -2,6 +2,7 @@
 // sessions, runs and the meal plan. Kept out of the main data.ts, which is
 // already large — this module owns everything the /fitness routes need.
 
+import { localYmd } from '@/lib/nutrition'
 import { createClient } from '@/lib/supabase/client'
 import type {
   Exercise, Program, ProgramDay, ProgramExercise, Run,
@@ -377,7 +378,7 @@ export async function getReadinessHistory(userId: string, days = 30): Promise<Da
   const since = new Date()
   since.setDate(since.getDate() - days)
   const { data } = await supabase.from('daily_readiness').select('*')
-    .eq('user_id', userId).gte('date', since.toISOString().slice(0, 10))
+    .eq('user_id', userId).gte('date', localYmd(since))
     .order('date')
   return (data || []) as DailyReadiness[]
 }

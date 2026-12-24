@@ -2,6 +2,7 @@
 // Every payment by hand: the list, the add and edit form, and correcting a wallet's balance.
 import { useMemo, useState } from 'react'
 import { ADJUSTMENT, entries, exact, flow, niceDate, payee, sameAlready, walletChange, type EntryDraft } from '@/lib/phone/compute'
+import { allPayees, payeeKey } from '@/lib/payees'
 import type { Transaction } from '@/lib/types'
 import { Back, Missing, Screen, usePh } from './ui'
 
@@ -83,7 +84,8 @@ function Fixed({ t }: { t: Transaction }) {
 }
 
 function Form({ old }: { old: Transaction | null }) {
-  const { data, api, run, leave } = usePh(), m = data.money!
+  const { data, api, run, leave, go: open, say } = usePh(), m = data.money!
+  const [remember, setRemember] = useState(true)
   const [d, setD] = useState<EntryDraft>(() => ({
     type: (old?.type as EntryDraft['type']) ?? 'expense', amount: Number(old?.amount ?? 0), categoryId: old?.category_id ?? '',
     walletId: old?.account_id ?? (old ? '' : (m.wallets.find(w => w.type === 'cash') ?? m.wallets[0])?.id ?? ''), toId: old?.to_account_id ?? '',
@@ -101,11 +103,18 @@ function Form({ old }: { old: Transaction | null }) {
     <label><span className="ph-label">{label}</span><select className="ph-field" value={value} onChange={e => on(e.target.value)}><option value="" disabled>Choose a wallet</option>
       {value && !m.wallets.some(w => w.id === value) && <option value={value}>A closed wallet</option>}{m.wallets.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>)
 
+  // The bank named who this went to, so a new category can hold for them from now on.
+  const learn = !!old?.merchant && d.type === old.type && d.type !== 'transfer' && !!d.categoryId && d.categoryId !== old.category_id
+  const who = learn ? allPayees(m.txns, m.cats, m.rules).find(p => p.key === payeeKey(old!)) : undefined
+  const older = who?.unsorted.filter(t => t.id !== old!.id).length ?? 0
+
   async function save(e: React.FormEvent) {
     e.preventDefault()
     if (missing || busy) return
     setBusy(true)
-    if (await run(() => api.saveEntry({ ...draft, note: d.note.trim() }, old), old ? 'Changes saved' : `${exact(n)} saved`)) leave(old ? 'payments' : 'money'); else setBusy(false)
+    if (!await run(() => api.saveEntry({ ...draft, note: d.note.trim() }, old, learn && remember), old ? 'Changes saved' : `${exact(n)} saved`)) { setBusy(false); return }
+    leave(old ? 'payments' : 'money')
+    if (learn && remember && older) say(`Changes saved. ${older} older to sort`, { label: 'Sort', run: () => open('payee', who!.key) })
   }
 
   return (
@@ -115,6 +124,7 @@ function Form({ old }: { old: Transaction | null }) {
         <div className="ph-chips" role="group" aria-label="Kind">{([['expense', 'Spent'], ['income', 'Received'], ['transfer', 'Moved']] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={d.type === k} onClick={() => { if (d.type !== k) set({ type: k, categoryId: '', toId: '' }) }} style={d.type === k ? { background: 'var(--mint)', color: 'var(--on)' } : { background: 'var(--s2)' }}>{l}</button>)}</div>
         <label className="ph-amount"><span aria-hidden="true">₹</span><input inputMode="decimal" autoComplete="off" autoFocus={!old} value={amount} onChange={e => setAmount(e.target.value)} placeholder="0" aria-label="Amount in rupees" /></label>
         {d.type !== 'transfer' && <label><span className="ph-label">Category</span><select className="ph-field" value={d.categoryId} onChange={e => { const c = cats.find(c => c.id === e.target.value); set({ categoryId: e.target.value, ...(old ? {} : { family: d.type === 'expense' && c?.default_scope === 'family' }) }) }}><option value="" disabled>Choose a category</option>{cats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+        {learn && <label className="ph-between" style={{ alignItems: 'center', minHeight: 48 }}><span>Do this for {who?.name ?? payee(old!)} from now on</span><input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} /></label>}
         {pick(d.type === 'income' ? 'Into' : 'From', d.walletId, walletId => set({ walletId }))}
         {d.type === 'transfer' && pick('To', d.toId, toId => set({ toId }))}
         <label><span className="ph-label">What was it?</span><input className="ph-field" value={d.note} maxLength={120} onChange={e => set({ note: e.target.value })} placeholder="Like chai at canteen" /></label>
@@ -125,6 +135,7 @@ function Form({ old }: { old: Transaction | null }) {
         {after.length > 0 && <p style={{ fontSize: 15, fontWeight: 600 }}>{after.map(({ w, by }) => `${w.name} will show ${exact(w.balance + by)}`).join('. ')}.</p>}
         <button className="ph-btn big ph-mint" disabled={!!missing || busy}>{busy ? 'Saving…' : missing || (old ? 'Save changes' : 'Save payment')}</button>
       </form>
+      {old?.merchant && (old.type === 'expense' || old.type === 'income') && <button type="button" className="ph-btn quiet" onClick={() => open('payee', payeeKey(old))}>See everything with this payee</button>}
       {old && <Remove t={old} label="Delete this payment" done="Payment deleted" />}
     </Screen>
   )

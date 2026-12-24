@@ -2,6 +2,7 @@
 import type { PhoneApi, PhoneData } from './api'
 import { addDays, ADJUSTMENT, walletChange } from './compute'
 import { localYmd } from '@/lib/nutrition'
+import { isRawNote } from '@/lib/payees'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const wait = (ms = 250) => new Promise(r => setTimeout(r, ms))
@@ -21,6 +22,10 @@ export function sampleApi(): PhoneApi {
     tx(-9, 890, 'food', 'Groceries'), tx(-11, 630, 'food', 'Lunch'), ...[-26, -57, -87].map(d => tx(d, 179, 'ent', 'Music subscription')),
     tx(-3, 500, '', 'Lent', { id: 'd1', type: 'lend', person: 'Rohan', category_id: null }),
   ]
+  // An account paid several times before anyone named it, and a shop the bank did name.
+  txns.push(...[-13, -19, -33, -47].map((d, i) => tx(d, 120 + i * 15, 'misc', 'a/c XX7788', { merchant: 'xx7788' })), tx(-15, 60, 'misc', 'Birthday cake', { merchant: 'xx7788' }), tx(-22, 340, 'misc', 'City Books', { merchant: 'city books' }))
+  let rules: any[] = []
+  const learn = (match: string, category_id: string, label?: string) => { rules = [...rules.filter(r => r.match !== match), { match, category_id, label }] }
   let review: any[] = ['p1', 'p2', 'p3'].map((id, i) => ({ id: `s${i}`, transaction_id: id, body: '', received_at: new Date().toISOString(), status: 'needs_review' }))
   review.push({ id: 's9', transaction_id: null, body: 'A/c credited by Rs.2000 -SBI', error: 'Bank text from an ordinary phone number. Could be a scam.', received_at: new Date().toISOString() })
   let meals: any[] = [['Oats and milk', 22], ['Rajma, rice and salad', 31], ['Whey and banana', 43]].map(([name, p], i) => ({ id: `m${i}`, name, protein_g: p, kcal: 450, meal_type: 'lunch', source: 'manual', eaten_at: '' }))
@@ -48,7 +53,7 @@ export function sampleApi(): PhoneApi {
     const debt: any = { tx: txns.find(t => t.id === 'd1'), direction: 'lent', person: 'Rohan', original: 500, repaid: 500 - owed, outstanding: owed, daysOut: 3, overdue: false }
     return {
       name: 'Het', today: T, stale: false,
-      money: { txns: [...txns], cats, wallets: purse(), debts: owed ? [debt] : [], review: [...review], lastSms: new Date(Date.now() - 12 * 60_000).toISOString() },
+      money: { txns: [...txns], cats, wallets: purse(), debts: owed ? [debt] : [], review: [...review], rules: [...rules], lastSms: new Date(Date.now() - 12 * 60_000).toISOString() },
       plan: { date: T, dayOfWeek: 0, blocks, warnings: [], totals: { kcal: 0, protein_g: 0 } },
       body: { day: programDay, meals: [...meals], plan, proteinGoal: 135, trained: [...trained] },
       evening: { habits, logs: [...logs], journal, tasksDone: [{ id: 'k', title: 'Print lab file' } as any], focus: [...focus] },
@@ -58,9 +63,10 @@ export function sampleApi(): PhoneApi {
   }
   return {
     load,
-    sort: async (t, c, name) => { await net(); txns = txns.map(x => x.id === t.id ? { ...x, category_id: c, note: name || x.note } : x); review = review.filter(r => r.transaction_id !== t.id) },
+    sort: async (t, c, name) => { await net(); if (t.merchant) learn(t.merchant, c, name); txns = txns.map(x => x.id === t.id ? { ...x, category_id: c, note: name || x.note } : x); review = review.filter(r => r.transaction_id !== t.id) },
     dismiss: async id => { await net(); review = review.filter(r => r.id !== id) },
-    saveEntry: async (d, old) => { await net(); const row = { type: d.type, amount: d.amount, category_id: d.categoryId || null, account_id: d.walletId, to_account_id: d.toId || null, txn_date: d.date, note: d.note || null, scope: d.family ? 'family' : 'self' }; txns = old ? txns.map(t => t.id === old.id ? { ...t, ...row } : t) : [...txns, { ...tx(0, 0, '', ''), merchant: null, source: 'manual', ...row }]; if (old) review = review.filter(r => r.transaction_id !== old.id) },
+    fileAll: async (list, c, name, remember) => { await net(); const ids = new Set(list.map(t => t.id)); txns = txns.map(t => ids.has(t.id) ? { ...t, category_id: c, note: name && isRawNote(t.note) ? name : t.note } : t); if (remember && list[0]?.merchant) learn(list[0].merchant, c, name) },
+    saveEntry: async (d, old, remember) => { await net(); if (remember && old?.merchant) learn(old.merchant, d.categoryId); const row = { type: d.type, amount: d.amount, category_id: d.categoryId || null, account_id: d.walletId, to_account_id: d.toId || null, txn_date: d.date, note: d.note || null, scope: d.family ? 'family' : 'self' }; txns = old ? txns.map(t => t.id === old.id ? { ...t, ...row } : t) : [...txns, { ...tx(0, 0, '', ''), merchant: null, source: 'manual', ...row }]; if (old) review = review.filter(r => r.transaction_id !== old.id) },
     removeEntry: async t => { await net(); txns = txns.filter(x => x.id !== t.id); review = review.filter(r => r.transaction_id !== t.id) },
     setBalance: async (id, actual) => { await net(); const diff = actual - purse().find(w => w.id === id)!.balance; txns = [...txns, tx(0, Math.abs(diff), '', ADJUSTMENT, { type: diff > 0 ? 'income' : 'expense', account_id: id, category_id: null, merchant: null, source: 'manual' })] },
     ate: async item => { await net(); meals = [...meals, { ...item, id: `ate${Date.now()}`, name: item.title, source: 'plan' }] },

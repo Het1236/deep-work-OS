@@ -10,7 +10,10 @@ import type {
   NutritionTargets, Meal, MealDraftItem, MealType, MealSource, MacroDay, PantryItem,
   Workout, WorkoutSet, DebtStatus,
 } from '@/lib/types'
-import { sumMacros } from '@/lib/nutrition'
+import { localYmd, sumMacros } from '@/lib/nutrition'
+import { filePayments, rememberPayee } from '@/lib/autolog/category'
+import { allRows } from '@/lib/phone/rows'
+import type { PayeeRule } from '@/lib/payees'
 import type { HevyWorkout } from '@/lib/hevy'
 import { monthRange, accountBalance, daysUntil, addPeriod, monthKey, shiftMonth, computeDebtStatuses } from '@/lib/finance'
 
@@ -39,7 +42,7 @@ export async function updateProfile(userId: string, updates: Partial<Profile>) {
 
 // ─── Deep Work Sessions ───────────────────────
 export async function getTodaySessions(userId: string): Promise<DeepWorkSession[]> {
-  const today = new Date().toISOString().split('T')[0]
+  const today = localYmd()
   const { data } = await supabase
     .from('deep_work_sessions')
     .select('*')
@@ -120,20 +123,20 @@ export async function getAllSessions(userId: string, startDate: string, endDate:
 // weekOffset: 0 = this week, 1 = last week, 2 = 2 weeks ago, etc.
 export async function getScoreboardData(userId: string, weekOffset: number = 0): Promise<ScoreboardData> {
   const now = new Date()
-  const today = now.toISOString().split('T')[0]
+  const today = localYmd(now)
 
   // Fetch enough data to cover offset weeks + 30 day trend
   const fetchDays = 30 + weekOffset * 7
   const dStart = new Date(now); dStart.setDate(dStart.getDate() - fetchDays)
-  const startDateFetch = dStart.toISOString().split('T')[0]
+  const startDateFetch = localYmd(dStart)
 
   // Start of selected week (Sunday), shifted by offset
   const startOfWeek = new Date(now)
   startOfWeek.setDate(now.getDate() - now.getDay() - weekOffset * 7)
   const endOfWeek = new Date(startOfWeek)
   endOfWeek.setDate(startOfWeek.getDate() + 6)
-  const weekStart = startOfWeek.toISOString().split('T')[0]
-  const weekEnd = endOfWeek.toISOString().split('T')[0]
+  const weekStart = localYmd(startOfWeek)
+  const weekEnd = localYmd(endOfWeek)
 
   const allSessions = await getAllSessions(userId, startDateFetch, today)
 
@@ -142,7 +145,7 @@ export async function getScoreboardData(userId: string, weekOffset: number = 0):
   const weeklyChart = dayNames.map((day, i) => {
     const d = new Date(startOfWeek)
     d.setDate(startOfWeek.getDate() + i)
-    const dateStr = d.toISOString().split('T')[0]
+    const dateStr = localYmd(d)
     const daySessions = allSessions.filter(s => s.session_date === dateStr)
     let deepMin = 0, shallowMin = 0
     for (const s of daySessions) {
@@ -158,7 +161,7 @@ export async function getScoreboardData(userId: string, weekOffset: number = 0):
   const trendLine: { date: string; hours: number }[] = []
   for (let i = 30; i >= 0; i--) {
     const d = new Date(now); d.setDate(d.getDate() - i)
-    const dateStr = d.toISOString().split('T')[0]
+    const dateStr = localYmd(d)
     const mins = allSessions
       .filter(s => s.session_date === dateStr)
       .reduce((sum, s) => sum + (s.duration_minutes || 0), 0)
@@ -210,7 +213,7 @@ export async function getScoreboardData(userId: string, weekOffset: number = 0):
 
 export async function getDashboardStats(userId: string): Promise<DashboardStats> {
   const weekSessions = await getWeekSessions(userId)
-  const today = new Date().toISOString().split('T')[0]
+  const today = localYmd()
 
   const todayMinutes = weekSessions
     .filter(s => s.session_date === today)
@@ -232,7 +235,7 @@ export async function getDashboardStats(userId: string): Promise<DashboardStats>
   const weeklyData = dayNames.map((day, i) => {
     const d = new Date(now)
     d.setDate(now.getDate() - now.getDay() + i)
-    const dateStr = d.toISOString().split('T')[0]
+    const dateStr = localYmd(d)
     const minutes = weekSessions
       .filter(s => s.session_date === dateStr)
       .reduce((sum, s) => sum + (s.duration_minutes || 0), 0)
@@ -787,7 +790,7 @@ export async function getMealsForDate(userId: string, ymd: string): Promise<Meal
 export async function getMacroTrend(userId: string, days: number): Promise<MacroDay[]> {
   const start = new Date()
   start.setDate(start.getDate() - days + 1)
-  const startYmd = start.toISOString().split('T')[0]
+  const startYmd = localYmd(start)
   const { data } = await supabase
     .from('meals')
     .select('meal_date,kcal,protein_g,carbs_g,fat_g')
@@ -1323,8 +1326,8 @@ export async function checkAndAwardBadges(userId: string): Promise<string[]> {
   let dwStreakCurrent = 0
   let dwStreakMax = 0
   if (sessionDates.length > 0) {
-    const todayStr = new Date().toISOString().split('T')[0]
-    const yesterdayStr = new Date(Date.now() - 86400000).toISOString().split('T')[0]
+    const todayStr = localYmd()
+    const yesterdayStr = localYmd(new Date(Date.now() - 86400000))
     
     // Sort dates
     sessionDates.sort()
@@ -1356,7 +1359,7 @@ export async function checkAndAwardBadges(userId: string): Promise<string[]> {
       let currentRunBack = 0
       let expectedDate = new Date(lastSessionDateStr)
       const sessionDatesSet = new Set(sessionDates)
-      while (sessionDatesSet.has(expectedDate.toISOString().split('T')[0])) {
+      while (sessionDatesSet.has(localYmd(expectedDate))) {
         currentRunBack++
         expectedDate.setDate(expectedDate.getDate() - 1)
       }
@@ -1461,7 +1464,7 @@ export async function checkAndAwardBadges(userId: string): Promise<string[]> {
         const day = d.getDay()
         const sun = new Date(d)
         sun.setDate(d.getDate() - day)
-        return sun.toISOString().split('T')[0]
+        return localYmd(sun)
       }
 
       for (const s of (allSessions || [])) {
@@ -1702,7 +1705,7 @@ export async function deleteTransaction(id: string) {
 
 // Returns true if no transaction exists yet for today's date (drives once-per-day XP).
 export async function isFirstLogToday(userId: string): Promise<boolean> {
-  const today = new Date().toISOString().split('T')[0]
+  const today = localYmd()
   const { count } = await supabase.from('transactions')
     .select('id', { count: 'exact', head: true })
     .eq('user_id', userId).eq('txn_date', today)
@@ -1843,7 +1846,7 @@ export async function moveGoalMoney(
     to_account_id: null,
     goal_id: goal.id,
     scope: 'self',
-    txn_date: new Date().toISOString().split('T')[0],
+    txn_date: localYmd(),
     note: isAdd ? `Savings → ${goal.name}` : `Moved from ${goal.name}`,
     recurring_id: null,
   })
@@ -1855,6 +1858,23 @@ export async function moveGoalMoney(
     await supabase.from('savings_goals').update({ is_achieved: false }).eq('id', goal.id)
   }
   return { justAchieved }
+}
+
+// ─── Payees ───
+export async function getPayeeData(userId: string): Promise<{ txns: Transaction[]; rules: PayeeRule[] }> {
+  const [txns, rules] = await Promise.all([
+    allRows<Transaction>((a, b) => supabase.from('transactions').select('*').eq('user_id', userId).not('merchant', 'is', null).order('txn_date', { ascending: false }).order('id').range(a, b)),
+    supabase.from('merchant_rules').select('match,category_id,label').eq('user_id', userId),
+  ])
+  if (rules.error) throw rules.error
+  return { txns, rules: (rules.data || []) as PayeeRule[] }
+}
+export const sortPayments = (userId: string, txs: Transaction[], categoryId: string, name: string, remember: boolean) =>
+  filePayments(supabase, userId, txs, categoryId, name, remember)
+export async function rememberCategory(userId: string, tx: Transaction, categoryId: string): Promise<void> {
+  if (tx.merchant) await rememberPayee(supabase, userId, tx.merchant, categoryId)
+  const { error } = await supabase.from('inbound_signals').update({ status: 'logged' }).eq('transaction_id', tx.id).eq('status', 'needs_review')
+  if (error) throw error
 }
 
 // ─── Auto-logging review inbox ───
@@ -1897,7 +1917,7 @@ export async function adjustWalletBalance(
     to_account_id: null,
     goal_id: null,
     scope: 'self',
-    txn_date: new Date().toISOString().split('T')[0],
+    txn_date: localYmd(),
     note: 'Balance adjustment',
     recurring_id: null,
   })
@@ -1969,7 +1989,7 @@ export async function deleteRecurringRule(id: string) {
 // Cron-free: runs on page load. Returns how many transactions were created.
 export async function processDueRecurring(userId: string): Promise<number> {
   const rules = await getRecurringRules(userId)
-  const today = new Date().toISOString().split('T')[0]
+  const today = localYmd()
   let created = 0
   for (const r of rules) {
     let next = r.next_run

@@ -1,5 +1,6 @@
 'use client'
 
+import { localYmd } from '@/lib/nutrition'
 import {
   Sparkles, Inbox, Zap, Hourglass, CalendarDays, FolderKanban, Cloud,
   Compass, Check, ArrowRight, Loader2, Plus, X, AlertTriangle, PartyPopper,
@@ -13,7 +14,7 @@ import {
 } from '@/lib/data'
 import type { Task, Project, AreaOfFocus } from '@/lib/types'
 
-function todayStr(): string { return new Date().toISOString().split('T')[0] }
+function todayStr(): string { return localYmd() }
 
 type StepDef = { key: string; label: string; hint: string; href: string; icon: typeof Inbox; count?: number; warn?: boolean }
 

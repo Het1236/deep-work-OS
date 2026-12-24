@@ -3,8 +3,10 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import type { FinanceAccount, FinanceCategory, Transaction } from '@/lib/types'
-import { createTransaction, updateTransaction, isFirstLogToday, awardXP } from '@/lib/data'
+import { createTransaction, updateTransaction, isFirstLogToday, awardXP, rememberCategory } from '@/lib/data'
 import { useXPToast } from '@/components/XPToast'
+import { localYmd } from '@/lib/nutrition'
+import { payee } from '@/lib/phone/compute'
 import { X } from 'lucide-react'
 
 type TxnType = 'expense' | 'income' | 'transfer'
@@ -21,7 +23,7 @@ export default function TransactionModal({
   onSaved: () => void
 }) {
   const { showXP } = useXPToast()
-  const today = new Date().toISOString().split('T')[0]
+  const today = localYmd()
 
   const [type, setType] = useState<TxnType>('expense')
   const [amount, setAmount] = useState('')
@@ -31,6 +33,7 @@ export default function TransactionModal({
   const [date, setDate] = useState(today)
   const [note, setNote] = useState('')
   const [scope, setScope] = useState<'self' | 'family'>('self')
+  const [remember, setRemember] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -58,6 +61,7 @@ export default function TransactionModal({
       setNote('')
       setScope('self')
     }
+    setRemember(true)
     setError('')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, editing])
@@ -65,6 +69,9 @@ export default function TransactionModal({
   if (!open) return null
 
   const visibleCats = categories.filter(c => c.kind === (type === 'income' ? 'income' : 'expense'))
+
+  // The bank named who this went to, so a new category can hold for them from now on.
+  const learn = !!editing?.merchant && type === editing.type && type !== 'transfer' && !!categoryId && categoryId !== editing.category_id
 
   async function handleSave() {
     const amt = parseFloat(amount)
@@ -93,6 +100,7 @@ export default function TransactionModal({
       }
       if (editing) {
         await updateTransaction(editing.id, payload)
+        if (learn && remember) await rememberCategory(userId, editing, categoryId)
       } else {
         const first = await isFirstLogToday(userId)
         await createTransaction(payload)
@@ -157,6 +165,13 @@ export default function TransactionModal({
                 {visibleCats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
+          )}
+
+          {learn && (
+            <label className="py-check">
+              <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
+              Use this category for {payee(editing!)} from now on
+            </label>
           )}
 
           {type === 'expense' && (

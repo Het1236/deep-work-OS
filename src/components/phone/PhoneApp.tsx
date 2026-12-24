@@ -14,14 +14,16 @@ import Focus from './Focus'
 import Capture, { queued } from './Capture'
 import { Ask, CloseDay, Library, Rooms, Story } from './Rooms'
 import { Entry, Payments, WalletPage } from './Ledger'
+import { Payees, PayeePage } from './Payees'
 import { CatchUp, ThisPhone, Udhaar } from './Records'
+import './tokens.css'
 import './phone.css'
 
-const VIEWS: Record<View, () => React.ReactNode> = { today: Today, money: Money, body: Body, rooms: Rooms, focus: Focus, story: Story, library: Library, health: ThisPhone, catchup: CatchUp, udhaar: Udhaar, close: CloseDay, ask: Ask, payments: Payments, entry: Entry, wallet: WalletPage }
+const VIEWS: Record<View, () => React.ReactNode> = { today: Today, money: Money, body: Body, rooms: Rooms, focus: Focus, story: Story, library: Library, health: ThisPhone, catchup: CatchUp, udhaar: Udhaar, close: CloseDay, ask: Ask, payments: Payments, entry: Entry, wallet: WalletPage, payees: Payees, payee: PayeePage }
 const TABS: { view: View; label: string; icon: IconName; tone: string }[] = [
   { view: 'today', label: 'Today', icon: 'sun', tone: 'sky' }, { view: 'money', label: 'Money', icon: 'rs', tone: 'mint' }, { view: 'body', label: 'Body', icon: 'body', tone: 'coral' }, { view: 'rooms', label: 'Rooms', icon: 'rooms', tone: 'honey' },
 ]
-const GROUND: Partial<Record<View, string>> = { money: 'var(--gm)', health: 'var(--gm)', catchup: 'var(--gm)', payments: 'var(--gm)', entry: 'var(--gm)', wallet: 'var(--gm)', body: 'var(--gc)', focus: 'var(--gi)', library: '#1a0f08' }
+const GROUND: Partial<Record<View, string>> = { money: 'var(--gm)', health: 'var(--gm)', catchup: 'var(--gm)', payments: 'var(--gm)', entry: 'var(--gm)', wallet: 'var(--gm)', payees: 'var(--gm)', payee: 'var(--gm)', body: 'var(--gc)', focus: 'var(--gi)', library: '#1a0f08' }
 
 type Place = { view: View; id?: string | null; cap: 'type' | 'speak' | 'open' | null }
 const place = (): Place => {

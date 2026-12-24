@@ -567,3 +567,15 @@
 .tx-src { font-size: 0.6875rem; margin-left: 6px; opacity: .85; }
 .tx-items { font-size: 0.75rem; color: var(--text-secondary); }
 @media (max-width: 480px) { .rv-card-open { display: none; } }
+
+/* Payees to name */
+.py-note { font-size: 0.8125rem; color: var(--text-secondary); margin: 0; }
+.py-list { display: flex; flex-direction: column; gap: 10px; }
+.py-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; background: none; border: 0; padding: 0; color: var(--text-primary); text-align: left; cursor: pointer; font-size: 0.875rem; }
+.py-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.py-main small { display: block; font-size: 0.75rem; color: var(--text-secondary); font-weight: 400; }
+.py-form { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--border-subtle); }
+.py-pays { max-height: 240px; overflow-y: auto; }
+.py-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 0.875rem; color: var(--text-primary); cursor: pointer; }
+.py-check input { width: 18px; height: 18px; accent-color: var(--accent); flex-shrink: 0; }
+.py-form .bg-btn { justify-content: center; }

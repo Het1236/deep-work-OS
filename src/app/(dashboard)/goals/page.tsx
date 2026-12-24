@@ -1,5 +1,6 @@
 'use client'
 
+import { localYmd } from '@/lib/nutrition'
 import React, { useEffect, useState, useCallback } from 'react'
 import { useUser } from '@/components/UserContext'
 import {
@@ -72,7 +73,7 @@ export default function GoalsPage() {
   const [nWig, setNWig] = useState(false)
   const [nDomino, setNDomino] = useState(false)
 
-  const today = new Date().toISOString().split('T')[0]
+  const today = localYmd()
 
   const load = useCallback(async () => {
     if (!userId) return

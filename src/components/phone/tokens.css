@@ -1,0 +1,3 @@
+/* Life OS colours, shared by the phone screens (.ph) and the website home page (.hm). */
+.ph,.hm{--bg:#0b1110;--s1:#17201e;--s2:#24302d;--tx:#eef5f1;--mu:#a9b8b1;--brand:#96fac2;--mint:#96fac2;--iris:#b6a9ff;--coral:#ff967d;--sky:#82d7ff;--honey:#ffd274;--on:#0b1110;--gm:#0d2c21;--gc:#35160f;--gi:#1e1842;}
+[data-theme=light] :is(.ph,.hm){--bg:#efe6d3;--s1:#fffdf8;--s2:#e2d6bb;--tx:#1f1810;--mu:#5d5241;--brand:#a94e30;--mint:#1c6b48;--iris:#5546b8;--coral:#ab3f28;--sky:#1d6284;--honey:#7f5508;--on:#fffdf8;--gm:#d9e6cf;--gc:#f4d6c7;--gi:#dcd6f0}

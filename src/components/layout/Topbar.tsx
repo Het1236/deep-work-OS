@@ -50,7 +50,6 @@ export default function Topbar() {
     <>
       <header className="topbar">
         <button className="topbar-burger" onClick={toggleNav} title="Menu" aria-label="Menu"><Menu size={18} /></button>
-        <div className="topbar-brand">Life OS</div>
 
         <button className="topbar-search" onClick={openPalette} title="Search & commands (Ctrl/⌘ K)">
           <Search size={14} className="topbar-search-icon" />
@@ -92,13 +91,6 @@ export default function Topbar() {
           background: transparent; border: none; color: var(--text-secondary);
           cursor: pointer; padding: 4px;
         }
-        .topbar-brand {
-          font-family: var(--font-display);
-          font-size: 1rem;
-          font-weight: 600;
-          color: var(--accent);
-          letter-spacing: -0.01em;
-        }
         .topbar-search {
           display: flex;
           align-items: center;
@@ -108,7 +100,6 @@ export default function Topbar() {
           border-radius: var(--radius-sm);
           padding: 7px var(--space-md);
           width: 280px;
-          margin-left: var(--space-md);
           cursor: pointer;
           transition: border-color var(--transition-fast);
           font-family: var(--font-sans);
@@ -156,7 +147,6 @@ export default function Topbar() {
           .topbar-burger { display: flex; }
           .topbar-search { width: auto; }
           .topbar-search-text, .topbar-kbd { display: none; }
-          .topbar-brand { display: none; }
           :global(:root.nav-open) .nav-scrim {
             display: block; position: fixed; inset: 0;
             background: rgba(0, 0, 0, 0.5); z-index: 55;

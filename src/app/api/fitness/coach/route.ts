@@ -4,6 +4,7 @@ import { prescribe, weeksSinceDeload } from '@/lib/fitness/coach'
 import {
   zoneSeconds, sumZones, trimpFromStream, dailyLoads, acwr, rhrFlag, weeklyKm, decoupling,
 } from '@/lib/fitness/load'
+import { indiaDate } from '@/lib/dates'
 import type { HrZones, RunStream, ProgramDay } from '@/lib/types'
 
 // Generates (or returns) today's proposed session. Proposal only — nothing in
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
   if (!user) return NextResponse.json({ error: 'Not signed in' }, { status: 401 })
 
   const body = await req.json().catch(() => ({}))
-  const date: string = body.date || ymd(new Date())
+  const date: string = body.date || indiaDate()
   const force: boolean = !!body.force
   const dow = (new Date(`${date}T12:00:00`).getDay() + 6) % 7
 

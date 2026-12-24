@@ -1,13 +1,12 @@
 import { parseCapture, estimateMealMacros, type CaptureAction, type CaptureContext } from '@/lib/ai/intent'
 import { formatINR } from '@/lib/finance'
+import { indiaDate } from '@/lib/dates'
 
 // Works with either the admin (service-role) or an authed server client.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Client = any
 
-const today = () => new Date().toISOString().split('T')[0]
-// Meals use the user's local (IST) calendar day, not UTC.
-const todayIST = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+const today = () => indiaDate()
 
 export type UndoRef = { kind: 'tx' | 'task' | 'journal' | 'habit' | 'savings' | 'project' | 'goal' | 'meal'; id: string }
 export type ApplyResult = { ok: boolean; module: string; detail: string; undo?: UndoRef }
@@ -256,7 +255,7 @@ export async function applyAction(client: Client, userId: string, a: CaptureActi
       const hour = new Date().getHours()
       const mealType = a.mealType ?? (hour < 11 ? 'breakfast' : hour < 16 ? 'lunch' : hour < 21 ? 'dinner' : 'snack')
       const { data, error } = await client.from('meals').insert({
-        user_id: userId, meal_date: todayIST(), meal_type: mealType, name: mealName,
+        user_id: userId, meal_date: today(), meal_type: mealType, name: mealName,
         ...totals, source: 'capture',
       }).select('id').single()
       if (error || !data) throw error || new Error('insert failed')

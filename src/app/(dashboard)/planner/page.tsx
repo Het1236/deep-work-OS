@@ -1,5 +1,6 @@
 'use client'
 
+import { localYmd } from '@/lib/nutrition'
 import React, { useEffect, useState, useCallback } from 'react'
 import { useUser } from '@/components/UserContext'
 import {
@@ -43,8 +44,8 @@ export default function PlannerPage() {
   const [projects, setProjects] = useState<Project[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
   const [loading, setLoading] = useState(true)
-  const [viewDate, setViewDate] = useState(() => new Date().toISOString().split('T')[0])
-  const isToday = viewDate === new Date().toISOString().split('T')[0]
+  const [viewDate, setViewDate] = useState(() => localYmd())
+  const isToday = viewDate === localYmd()
 
   // Form state
   const [activeSlot, setActiveSlot] = useState<number | null>(null)
@@ -157,7 +158,7 @@ export default function PlannerPage() {
   function shiftDate(d: number) {
     const dt = new Date(viewDate + 'T00:00:00')
     dt.setDate(dt.getDate() + d)
-    setViewDate(dt.toISOString().split('T')[0])
+    setViewDate(localYmd(dt))
   }
 
   const dateLabel = new Date(viewDate + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
@@ -374,7 +375,7 @@ export default function PlannerPage() {
           </div>
           <button className="nav-btn" onClick={() => shiftDate(1)}><ChevronRight size={16}/></button>
           {!isToday && (
-            <button className="nav-today" onClick={() => setViewDate(new Date().toISOString().split('T')[0])}>
+            <button className="nav-today" onClick={() => setViewDate(localYmd())}>
               Today
             </button>
           )}

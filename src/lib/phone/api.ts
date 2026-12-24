@@ -9,7 +9,8 @@ import {
 import { getActiveProgram, getDayPlan, getLastSetsForExercise, getMealPlanWithOptions, logPlannedMeal, saveSession } from '@/lib/fitness/data'
 import { accountBalance, computeDebtStatuses } from '@/lib/finance'
 import { localYmd } from '@/lib/nutrition'
-import { applyCategory } from '@/lib/autolog/category'
+import { applyCategory, filePayments, rememberPayee } from '@/lib/autolog/category'
+import type { PayeeRule } from '@/lib/payees'
 import { allRows } from './rows'
 import { addDays, ADJUSTMENT, type DayMinutes, type EntryDraft, type Trained } from './compute'
 import type { AskAnswer } from './ask'
@@ -23,7 +24,7 @@ import type {
 
 export type Wallet = FinanceAccount & { balance: number }
 export type PhoneDevice = { id: string; name: string; last_seen_at: string; last_sms_at: string | null; sms_permission: boolean; app_version: string | null; created_at: string }
-export type MoneyData = { txns: Transaction[]; cats: FinanceCategory[]; wallets: Wallet[]; debts: DebtStatus[]; review: InboundSignal[]; lastSms: string | null }
+export type MoneyData = { txns: Transaction[]; cats: FinanceCategory[]; wallets: Wallet[]; debts: DebtStatus[]; review: InboundSignal[]; rules: PayeeRule[]; lastSms: string | null }
 export type BodyData = { day: ProgramDay | null; meals: Meal[]; plan: MealPlanItem[]; proteinGoal: number; trained: Trained[] }
 export type EveningData = { habits: Habit[]; logs: HabitLog[]; journal: JournalEntry | null; tasksDone: Task[]; focus: DayMinutes[] }
 export type BookData = { title: string; author: string; page: number; pages: number | null } | null
@@ -42,7 +43,8 @@ export interface PhoneApi {
   load(today: string): Promise<PhoneData>
   sort(tx: Transaction, categoryId: string, name?: string): Promise<void>
   dismiss(signalId: string): Promise<void>
-  saveEntry(draft: EntryDraft, old: Transaction | null): Promise<void>
+  fileAll(txs: Transaction[], categoryId: string, name: string, remember: boolean): Promise<void>
+  saveEntry(draft: EntryDraft, old: Transaction | null, remember?: boolean): Promise<void>
   removeEntry(tx: Transaction): Promise<void>
   setBalance(walletId: string, actual: number): Promise<void>
   ate(item: MealPlanItem, date: string): Promise<void>
@@ -86,14 +88,15 @@ export function liveApi(userId: string): PhoneApi {
   const ok = <T>(r: { data: any; error: any }): T => { if (r.error) throw r.error; return r.data as T }
 
   async function money(): Promise<MoneyData> {
-    const [txns, cats, accounts, review, last] = await Promise.all([
+    const [txns, cats, accounts, review, last, rules] = await Promise.all([
       allRows<Transaction>((a, b) => db.from('transactions').select('*').eq('user_id', userId).order('txn_date', { ascending: false }).order('id').range(a, b)),
       db.from('finance_categories').select('*').eq('user_id', userId).order('sort_order').then(r => ok<FinanceCategory[]>(r)),
       db.from('finance_accounts').select('*').eq('user_id', userId).eq('is_active', true).order('sort_order').then(r => ok<FinanceAccount[]>(r)),
       db.from('inbound_signals').select('*').eq('user_id', userId).eq('status', 'needs_review').order('received_at', { ascending: false }).limit(50).then(r => ok<InboundSignal[]>(r)),
       db.from('inbound_signals').select('received_at').eq('user_id', userId).eq('kind', 'sms').order('received_at', { ascending: false }).limit(1).then(r => ok<{ received_at: string }[]>(r)),
+      db.from('merchant_rules').select('match,category_id,label').eq('user_id', userId).then(r => ok<PayeeRule[]>(r)),
     ])
-    return { txns, cats, review, wallets: accounts.map(a => ({ ...a, balance: accountBalance(a, txns) })), debts: computeDebtStatuses(txns), lastSms: last[0]?.received_at ?? null }
+    return { txns, cats, review, rules, wallets: accounts.map(a => ({ ...a, balance: accountBalance(a, txns) })), debts: computeDebtStatuses(txns), lastSms: last[0]?.received_at ?? null }
   }
 
   async function body(today: string): Promise<BodyData> {
@@ -164,7 +167,8 @@ export function liveApi(userId: string): PhoneApi {
     },
     sort: (tx, categoryId, name) => applyCategory(db, userId, tx, categoryId, name || null),
     dismiss: dismissSignal,
-    saveEntry: async (d, old) => {
+    fileAll: (txs, categoryId, name, remember) => filePayments(db, userId, txs, categoryId, name, remember),
+    saveEntry: async (d, old, remember) => {
       const move = d.type === 'transfer'
       const row = {
         type: d.type, amount: d.amount, category_id: move ? null : d.categoryId, account_id: d.walletId, to_account_id: move ? d.toId : null,
@@ -174,6 +178,7 @@ export function liveApi(userId: string): PhoneApi {
         await updateTransaction(old.id, row)
         // Given a category by hand, so it no longer waits to be sorted.
         if (row.category_id !== old.category_id || move) ok(await db.from('inbound_signals').update({ status: 'logged' }).eq('transaction_id', old.id).eq('status', 'needs_review'))
+        if (remember && old.merchant && row.category_id) await rememberPayee(db, userId, old.merchant, row.category_id)
         return
       }
       const { count } = await db.from('transactions').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('txn_date', localYmd())

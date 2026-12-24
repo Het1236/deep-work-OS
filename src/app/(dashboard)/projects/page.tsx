@@ -1,5 +1,6 @@
 'use client'
 
+import { localYmd } from '@/lib/nutrition'
 import { FolderKanban, Plus, ArrowUpRight, Loader2, X, CheckCircle2, Inbox, AlertTriangle } from 'lucide-react'
 import { useState, useEffect, useCallback } from 'react'
 import { useUser } from '@/components/UserContext'
@@ -17,7 +18,7 @@ const statusConfig: Record<string, { label: string; badgeClass: string }> = {
 }
 
 function todayStr(): string {
-  return new Date().toISOString().split('T')[0]
+  return localYmd()
 }
 
 export default function ProjectsPage() {

@@ -1,5 +1,6 @@
 'use client'
 
+import { localYmd } from '@/lib/nutrition'
 import { useState, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import type { FinanceAccount, FinanceCategory, RecurringRule, RecurringFrequency } from '@/lib/types'
@@ -19,7 +20,7 @@ export default function RecurringDrawer({
   accounts: FinanceAccount[]
   onChanged: () => void
 }) {
-  const today = new Date().toISOString().split('T')[0]
+  const today = localYmd()
   const [rules, setRules] = useState<RecurringRule[]>([])
   const [type, setType] = useState<'expense' | 'income'>('expense')
   const [amount, setAmount] = useState('')

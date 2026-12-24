@@ -1,6 +1,7 @@
 'use client'
 import { useMemo, useRef, useState } from 'react'
 import { allowance, entries, exact, niceDate, payCards, payee, repeats, rupees, toneOf, weekBars, type PayCard } from '@/lib/phone/compute'
+import { payeeKey, payeesToSort } from '@/lib/payees'
 import { Icon } from './icons'
 import { EntryRow } from './Ledger'
 import { ago, isQuiet, Missing, Screen, usePh } from './ui'
@@ -41,13 +42,14 @@ function Pay({ card, onSort }: { card: PayCard; onSort: (catId: string, name: st
 }
 
 export default function Money() {
-  const { data, go, run, api } = usePh()
+  const { data, go, run, api, say } = usePh()
   const [day, setDay] = useState(6)
   const [gone, setGone] = useState<string[]>([])
   const m = data.money
   const v = useMemo(() => m && {
     a: allowance(m.cats, m.wallets, m.txns, data.today), bars: weekBars(m.txns, data.today),
     cards: payCards(m.review, m.txns, m.cats), latest: entries(m.txns, m.cats, '', '').slice(0, 4), soon: repeats(m.txns, data.today),
+    sortable: payeesToSort(m.txns, m.cats, m.rules),
   }, [m, data.today])
   if (!m || !v) return <Screen tabbed ground="var(--gm)" ox="32%"><h1 className="ph-serif" style={{ fontSize: 42 }}>Money</h1><Missing what="Your money" /></Screen>
 
@@ -60,8 +62,10 @@ export default function Money() {
 
   async function sort(c: PayCard, catId: string, name: string, label?: string) {
     setGone(g => [...g, c.tx.id])
-    const ok = await run(() => api.sort(c.tx, catId, label), c.tx.merchant ? `${label || payee(c.tx)} is ${name} from now on` : `Filed under ${name}`)
-    if (!ok) setGone(g => g.filter(x => x !== c.tx.id))
+    const done = c.tx.merchant ? `${label || payee(c.tx)} is ${name} from now on` : `Filed under ${name}`
+    const key = payeeKey(c.tx), older = v!.sortable.find(p => p.key === key)?.unsorted.filter(t => t.id !== c.tx.id).length
+    if (!await run(() => api.sort(c.tx, catId, label), done)) setGone(g => g.filter(x => x !== c.tx.id))
+    else if (older) say(done, { label: `Sort ${older} older`, run: () => go('payee', key) })
   }
 
   return (
@@ -87,6 +91,11 @@ export default function Money() {
           {cards.length > 1 && <p className="ph-mu" style={{ textAlign: 'center', fontSize: 15, marginTop: 18 }}>{cards.length - 1} more to sort</p>}
         </div>
       ) : gone.length > 0 ? <div className="ph-sorted ph-pop"><Icon n="check" s={42} w={2.6} />Every payment is sorted</div> : null}
+
+      {v.sortable.length > 0 && <button type="button" className="ph-card ph-row" style={{ width: '100%', textAlign: 'left' }} onClick={() => go('payees')}>
+        <span className="ph-grow1"><b style={{ display: 'block' }}>{v.sortable.length === 1 ? 'One payee' : `${v.sortable.length} payees`} to name</b><span className="ph-mu" style={{ fontSize: 15 }}>Sorts {v.sortable.reduce((s, p) => s + p.unsorted.length, 0)} payments that have no real category</span></span>
+        <Icon n="pen" s={20} />
+      </button>}
 
       <button type="button" onClick={() => go('health')} className="ph-row" style={{ background: 'none', padding: 0, minHeight: 44, fontSize: 15, fontWeight: 600 }}>
         <span style={{ width: 10, height: 10, borderRadius: 5, background: phone && !quiet ? 'var(--mint)' : 'var(--honey)' }} />

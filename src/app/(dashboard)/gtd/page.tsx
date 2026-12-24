@@ -1,5 +1,6 @@
 'use client'
 
+import { localYmd } from '@/lib/nutrition'
 import {
   Inbox, Zap, Hourglass, CalendarDays, Cloud, FileText, Trash2,
   Check, ArrowRight, Loader2, Sparkles, Pencil, FolderPlus, Battery, BatteryLow, Compass,
@@ -26,7 +27,7 @@ const TABS: { key: Tab; label: string; icon: typeof Inbox; bucket?: GtdBucket }[
   { key: 'reference', label: 'Reference', icon: FileText, bucket: 'reference' },
 ]
 
-function todayStr(): string { return new Date().toISOString().split('T')[0] }
+function todayStr(): string { return localYmd() }
 function daysSince(iso: string | null): number | null {
   if (!iso) return null
   return Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000)

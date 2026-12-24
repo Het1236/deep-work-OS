@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { indiaDate as ymd } from '@/lib/dates'
+import { lifeScore } from '@/lib/life-score'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Supa = any
 
-const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
 
 export async function GET() {
@@ -17,7 +18,7 @@ export async function GET() {
   const today = ymd(now)
   const since30 = ymd(new Date(Date.now() - 30 * 86400000))
   const weekStartISO = new Date(Date.now() - 7 * 86400000).toISOString()
-  const monthStart = ymd(new Date(now.getFullYear(), now.getMonth(), 1))
+  const monthStart = `${ymd(now).slice(0, 8)}01`
 
   const [sessRes, txRes, habitRes, logRes, goalRes, catRes, jRes] = await Promise.all([
     supabase.from('deep_work_sessions').select('duration_minutes,started_at,session_date,deep_work_pct').eq('user_id', userId).gte('started_at', new Date(Date.now() - 30 * 86400000).toISOString()),
@@ -121,7 +122,17 @@ export async function GET() {
   const activeGoals = goals.filter(g => g.status !== 'integrated')
   const goalScore = activeGoals.length > 0 ? Math.round(avg(activeGoals.map(g => g.progress_pct || 0))) : 0
 
-  const lifeScore = Math.round(focusScore * 0.3 + habitScore * 0.3 + moneyScore * 0.25 + goalScore * 0.15)
+  // A part with nothing recorded in 30 days is left out, instead of counting as zero.
+  const breakdown = {
+    focus: sessions.some(s => (s.duration_minutes || 0) > 0) ? focusScore : null,
+    habits: habits.length && logs.some(l => l.completed) ? habitScore : null,
+    money: txns.length ? moneyScore : null,
+    goals: activeGoals.length ? goalScore : null,
+  }
+  // Budgets look healthier than they are while spending has no category.
+  const vague = new Set(cats.filter(c => /^(misc|other)$/i.test(c.name)).map(c => c.id))
+  const monthSpend = txns.filter(t => t.type === 'expense' && t.txn_date >= monthStart)
+  const unsorted = monthSpend.filter(t => !t.category_id || vague.has(t.category_id)).reduce((s, t) => s + Number(t.amount), 0)
 
   // ─── Unified timeline (last 14 days, latest 24) ───
   type Ev = { date: string; ts: string; kind: string; text: string }
@@ -147,8 +158,9 @@ export async function GET() {
   const timeline = events.slice(0, 24)
 
   return NextResponse.json({
-    lifeScore,
-    breakdown: { focus: focusScore, habits: habitScore, money: moneyScore, goals: goalScore },
+    lifeScore: lifeScore(breakdown),
+    breakdown,
+    unsortedPct: monthExpense > 0 ? Math.round(unsorted / monthExpense * 100) : 0,
     correlations,
     timeline,
     stats: { weekHours: +(weekMin / 60).toFixed(1), monthExpense: Math.round(monthExpense), activeGoals: activeGoals.length },

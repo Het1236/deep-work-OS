@@ -1,7 +1,5 @@
 /* Phone screens. Approved design: mint money, coral body and food, iris focus, sky classes, honey reading and week. */
-.ph{--bg:#0b1110;--s1:#17201e;--s2:#24302d;--tx:#eef5f1;--mu:#a9b8b1;--brand:#96fac2;--mint:#96fac2;--iris:#b6a9ff;--coral:#ff967d;--sky:#82d7ff;--honey:#ffd274;--on:#0b1110;--gm:#0d2c21;--gc:#35160f;--gi:#1e1842;
-  position:fixed;inset:0;margin:0 auto;max-width:480px;overflow:hidden;background:var(--bg);color:var(--tx);font-family:var(--font-sans),system-ui,sans-serif;font-size:16px;line-height:1.35;-webkit-tap-highlight-color:transparent}
-[data-theme=light] .ph{--bg:#efe6d3;--s1:#fffdf8;--s2:#e2d6bb;--tx:#1f1810;--mu:#5d5241;--brand:#a94e30;--mint:#1c6b48;--iris:#5546b8;--coral:#ab3f28;--sky:#1d6284;--honey:#7f5508;--on:#fffdf8;--gm:#d9e6cf;--gc:#f4d6c7;--gi:#dcd6f0}
+.ph{position:fixed;inset:0;margin:0 auto;max-width:480px;overflow:hidden;background:var(--bg);color:var(--tx);font-family:var(--font-sans),system-ui,sans-serif;font-size:16px;line-height:1.35;-webkit-tap-highlight-color:transparent}
 .ph-mint{--t:var(--mint)}.ph-coral{--t:var(--coral)}.ph-iris{--t:var(--iris)}.ph-sky{--t:var(--sky)}.ph-honey{--t:var(--honey)}
 .ph *,.ph *::before{box-sizing:border-box}
 .ph h1,.ph h2,.ph p{margin:0}

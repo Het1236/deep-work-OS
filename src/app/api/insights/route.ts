@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { getAIProvider } from '@/lib/ai'
+import { indiaClock, indiaDate } from '@/lib/dates'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Supa = any
@@ -16,7 +17,7 @@ type Signals = {
 }
 
 async function computeSignals(supabase: Supa, userId: string): Promise<Signals> {
-  const now = new Date()
+  const now = indiaClock()
   const y = now.getFullYear(), m = now.getMonth()
   const thisStart = ymd(new Date(y, m, 1))
   const lastStart = ymd(new Date(y, m - 1, 1))
@@ -59,7 +60,7 @@ async function computeSignals(supabase: Supa, userId: string): Promise<Signals> 
 
   // Habits at risk: active habit with a current streak (>=2) not yet logged today
   const { data: habits } = await supabase.from('habits').select('id,name').eq('user_id', userId).eq('is_active', true)
-  const since = ymd(new Date(Date.now() - 40 * 86400000))
+  const since = indiaDate(new Date(Date.now() - 40 * 86400000))
   const { data: logs } = await supabase.from('habit_logs').select('habit_id,log_date,completed').eq('user_id', userId).gte('log_date', since)
   const doneByHabit = new Map<string, Set<string>>()
   for (const l of (logs || []) as { habit_id: string; log_date: string; completed: boolean }[]) {
@@ -80,8 +81,8 @@ async function computeSignals(supabase: Supa, userId: string): Promise<Signals> 
   habitsAtRisk.sort((a, b) => b.streak - a.streak)
 
   // Deep work: this week vs last week (by started_at)
-  const weekStart = new Date(now); weekStart.setDate(now.getDate() - 7)
-  const prevStart = new Date(now); prevStart.setDate(now.getDate() - 14)
+  const weekStart = new Date(Date.now() - 7 * 86400000)
+  const prevStart = new Date(Date.now() - 14 * 86400000)
   const { data: sess } = await supabase.from('deep_work_sessions').select('duration_minutes,started_at').eq('user_id', userId).gte('started_at', prevStart.toISOString())
   let thisWk = 0, lastWk = 0
   for (const s of (sess || []) as { duration_minutes: number | null; started_at: string }[]) {
@@ -140,7 +141,7 @@ async function handle(forceRefresh: boolean) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const userId = user.id
-  const today = ymd(new Date())
+  const today = indiaDate()
 
   if (!forceRefresh) {
     const { data: cached } = await supabase.from('ai_insights').select('payload').eq('user_id', userId).eq('period_date', today).maybeSingle()

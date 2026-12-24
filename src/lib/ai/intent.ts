@@ -1,3 +1,4 @@
+import { indiaDate } from '@/lib/dates'
 import { getAIProvider } from './index'
 
 export type CaptureContext = {
@@ -30,7 +31,7 @@ function regexFallback(message: string): CaptureAction[] | null {
 
 // Parses a free-text message (possibly several actions) into structured actions.
 export async function parseCapture(message: string, ctx: CaptureContext): Promise<CaptureAction[]> {
-  const today = new Date().toISOString().split('T')[0]
+  const today = indiaDate()
   const cats = ctx.categories.map((c) => `${c.name} (${c.kind})`).join(', ') || 'none'
   const wallets = ctx.wallets.map((w) => w.name).join(', ') || 'none'
   const habits = ctx.habits.map((h) => h.name).join(', ') || 'none'

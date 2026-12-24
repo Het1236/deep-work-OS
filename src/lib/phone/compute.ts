@@ -2,7 +2,7 @@
 import type { DayPlan, FinanceAccount, FinanceCategory, Habit, HabitLog, InboundSignal, Meal, Task, TimelineBlock, Transaction } from '../types.ts'
 
 export type Tone = 'mint' | 'coral' | 'iris' | 'sky' | 'honey'
-export type View = 'today' | 'money' | 'body' | 'rooms' | 'focus' | 'story' | 'library' | 'health' | 'catchup' | 'udhaar' | 'close' | 'ask' | 'payments' | 'entry' | 'wallet'
+export type View = 'today' | 'money' | 'body' | 'rooms' | 'focus' | 'story' | 'library' | 'health' | 'catchup' | 'udhaar' | 'close' | 'ask' | 'payments' | 'entry' | 'wallet' | 'payees' | 'payee'
 export type DayMinutes = { date: string; minutes: number }
 export type Trained = { date: string; title: string; minutes: number; kg: number; km: number }
 

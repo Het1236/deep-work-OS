@@ -5,33 +5,8 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useUser } from '@/components/UserContext'
 import { getBucketCounts } from '@/lib/data'
-import {
-  LayoutDashboard, Trophy, Brain, CheckCircle2,
-  FolderKanban, Target, BookOpen, Calendar, Inbox, Dumbbell,
-  Sparkles, Users, Zap, Timer, Database, Plus, ClipboardList, Wallet, Settings, Activity, Library
-} from 'lucide-react'
-
-const navItems = [
-  { icon: LayoutDashboard, label: 'Dashboard', href: '/' },
-  { icon: Activity, label: 'Life Insights', href: '/life' },
-  { icon: Trophy, label: 'Scoreboard', href: '/scoreboard' },
-  { icon: Brain, label: 'Evolution', href: '/evolution' },
-  { icon: CheckCircle2, label: 'Habits', href: '/habits' },
-  { icon: Inbox, label: 'GTD', href: '/gtd' },
-  { icon: FolderKanban, label: 'Projects', href: '/projects' },
-  { icon: Target, label: 'Goals', href: '/goals' },
-  { icon: BookOpen, label: 'Journals', href: '/journal' },
-  { icon: Calendar, label: 'Calendar', href: '/calendar' },
-  { icon: ClipboardList, label: 'Planner', href: '/planner' },
-  { icon: Timer, label: 'Focus Timer', href: '/timer' },
-  { icon: Wallet, label: 'Budget', href: '/budget' },
-  { icon: Library, label: 'Library', href: '/library' },
-  { icon: Dumbbell, label: 'Fitness', href: '/fitness' },
-  { icon: Database, label: 'Second Brain', href: '/second-brain' },
-  { icon: Sparkles, label: 'AI Reports', href: '/ai-report' },
-  { icon: Users, label: 'Group', href: '/group' },
-  { icon: Settings, label: 'Settings', href: '/settings' },
-]
+import { Plus, Zap } from 'lucide-react'
+import { NAV } from './nav'
 
 export default function Sidebar() {
   const pathname = usePathname()
@@ -51,35 +26,40 @@ export default function Sidebar() {
       <div className="sb-logo">
         <div className="sb-logo-icon"><Zap size={18} /></div>
         <div className="sb-logo-text">
-          <div className="sb-logo-title">Obsidian Kinetic</div>
-          <div className="sb-logo-sub">PEAK PERFORMANCE</div>
+          <div className="sb-logo-title">Life OS</div>
         </div>
       </div>
 
       {/* Navigation */}
       <nav className="sb-nav">
-        {navItems.map((item) => {
-          const Icon = item.icon
-          const isActive = pathname === item.href
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`sb-link${isActive ? ' sb-link--active' : ''}`}
-              onClick={() => document.documentElement.classList.remove('nav-open')}
-            >
-              <Icon size={16} strokeWidth={isActive ? 2.5 : 1.8} className="sb-link-icon" />
-              {item.label}
-              {item.href === '/gtd' && inboxCount > 0 && <span className="sb-badge">{inboxCount}</span>}
-            </Link>
-          )
-        })}
+        {NAV.map(group => (
+          <div key={group.title ?? 'main'} className="sb-group">
+            {group.title && <div className="sb-group-title">{group.title}</div>}
+            {group.items.map(item => {
+              const Icon = item.icon
+              const isActive = pathname === item.href
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`sb-link${isActive ? ' sb-link--active' : ''}`}
+                  onClick={() => document.documentElement.classList.remove('nav-open')}
+                >
+                  <Icon size={16} strokeWidth={isActive ? 2.5 : 1.8} className="sb-link-icon" />
+                  {item.label}
+                  {item.href === '/gtd' && inboxCount > 0 && <span className="sb-badge">{inboxCount}</span>}
+                </Link>
+              )
+            })}
+          </div>
+        ))}
       </nav>
 
       {/* Bottom CTA */}
       <div className="sb-bottom">
         <Link href="/timer" className="sb-cta">
-          <Plus size={14} strokeWidth={2.5} className="sb-cta-icon" /> NEW FOCUS SESSION
+          <Plus size={14} strokeWidth={2.5} className="sb-cta-icon" /> New focus session
         </Link>
       </div>
 
@@ -137,15 +117,6 @@ export default function Sidebar() {
           white-space: nowrap;
         }
 
-        .sb-logo-sub {
-          font-size: 0.5625rem;
-          color: var(--text-tertiary);
-          letter-spacing: 0.14em;
-          text-transform: uppercase;
-          font-weight: 600;
-          margin-top: 1px;
-        }
-
         /* ---- Nav ---- */
         .sb-nav {
           flex: 1;
@@ -160,15 +131,18 @@ export default function Sidebar() {
         .sb-nav::-webkit-scrollbar-track { background: transparent; }
         .sb-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.08); border-radius: 4px; }
 
+        .sb-group + .sb-group { margin-top: 14px; }
+        .sb-group-title { padding: 0 14px 4px; font-size: 0.8125rem; font-weight: 600; color: var(--text-secondary); }
+
         /* ---- Nav Link (DEFAULT) ---- */
         .sb-link {
           display: flex !important;
           flex-direction: row !important;
           align-items: center !important;
           gap: 12px !important;
-          padding: 10px 14px;
+          padding: 8px 14px;
           border-radius: 10px;
-          color: var(--text-tertiary);
+          color: var(--text-secondary);
           text-decoration: none;
           font-size: 0.8125rem;
           font-weight: 500;
@@ -180,7 +154,7 @@ export default function Sidebar() {
         }
 
         .sb-link:hover {
-          color: var(--text-secondary);
+          color: var(--text-primary);
           background: rgba(255, 255, 255, 0.04);
         }
 
@@ -258,10 +232,8 @@ export default function Sidebar() {
           color: var(--on-accent);
           border: none;
           border-radius: 10px;
-          font-size: 0.6875rem;
+          font-size: 0.875rem;
           font-weight: 700;
-          letter-spacing: 0.08em;
-          text-transform: uppercase;
           text-decoration: none;
           cursor: pointer;
           transition: all 0.25s ease;

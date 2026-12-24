@@ -1,5 +1,6 @@
 'use client'
 
+import { localYmd } from '@/lib/nutrition'
 import { useState, useEffect, useCallback } from 'react'
 import { useUser } from '@/components/UserContext'
 import { getHabits, getHabitLogs, toggleHabitLog, createHabit, awardXP, checkAndAwardBadges } from '@/lib/data'
@@ -25,7 +26,7 @@ function ContributionGrid({ habitId, logs }: { habitId: string; logs: HabitLog[]
   const cells = Array.from({ length: 30 }, (_, i) => {
     const d = new Date()
     d.setDate(d.getDate() - (29 - i))
-    const dateStr = d.toISOString().split('T')[0]
+    const dateStr = localYmd(d)
     const log = logs.find(l => l.habit_id === habitId && l.log_date === dateStr)
     return { date: dateStr, done: log?.completed ?? false }
   })
@@ -54,7 +55,7 @@ function getStreak(habitId: string, logs: HabitLog[]): number {
   const dates = new Set(habitLogs.map(l => l.log_date))
   const d = new Date()
   for (let i = 0; i < 60; i++) {
-    const dateStr = d.toISOString().split('T')[0]
+    const dateStr = localYmd(d)
     if (dates.has(dateStr)) {
       streak++
     } else if (i > 0) {
@@ -76,7 +77,7 @@ export default function HabitsPage() {
   const [newTime, setNewTime] = useState('morning')
   const [newTag, setNewTag] = useState('')
 
-  const today = new Date().toISOString().split('T')[0]
+  const today = localYmd()
 
   const loadData = useCallback(async () => {
     if (!userId) return
@@ -85,7 +86,7 @@ export default function HabitsPage() {
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30)
     const [h, l] = await Promise.all([
       getHabits(userId),
-      getHabitLogs(userId, thirtyDaysAgo.toISOString().split('T')[0], today),
+      getHabitLogs(userId, localYmd(thirtyDaysAgo), today),
     ])
     setHabits(h)
     setLogs(l)
