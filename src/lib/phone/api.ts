@@ -3,7 +3,7 @@
 // sample.ts offers the same functions on made-up data, for checking screens without signing in.
 import { createClient } from '@/lib/supabase/client'
 import {
-  awardXP, checkAndAwardBadges, createMealWithPhoto, createSession, createTransaction, deleteMeal, discardSession, endSession,
+  awardXP, checkAndAwardBadges, createMealWithPhoto, createSession, createTransaction, deleteMeal, deleteTransaction, discardSession, endSession,
   dismissSignal, recordRepayment, toggleHabitLog, updateTransaction, upsertJournalEntry,
 } from '@/lib/data'
 import { getActiveProgram, getDayPlan, getLastSetsForExercise, getMealPlanWithOptions, logPlannedMeal, saveSession } from '@/lib/fitness/data'
@@ -11,7 +11,7 @@ import { accountBalance, computeDebtStatuses } from '@/lib/finance'
 import { localYmd } from '@/lib/nutrition'
 import { applyCategory } from '@/lib/autolog/category'
 import { allRows } from './rows'
-import { addDays, type DayMinutes, type Trained } from './compute'
+import { addDays, ADJUSTMENT, type DayMinutes, type EntryDraft, type Trained } from './compute'
 import type { AskAnswer } from './ask'
 import type { BackfillRow, ImportPlan } from './backfill'
 import type { CaptureAction } from '@/lib/ai/intent'
@@ -42,6 +42,9 @@ export interface PhoneApi {
   load(today: string): Promise<PhoneData>
   sort(tx: Transaction, categoryId: string, name?: string): Promise<void>
   dismiss(signalId: string): Promise<void>
+  saveEntry(draft: EntryDraft, old: Transaction | null): Promise<void>
+  removeEntry(tx: Transaction): Promise<void>
+  setBalance(walletId: string, actual: number): Promise<void>
   ate(item: MealPlanItem, date: string): Promise<void>
   unate(mealId: string): Promise<void>
   lastSets(exerciseId: string): Promise<WorkoutSet[]>
@@ -161,6 +164,37 @@ export function liveApi(userId: string): PhoneApi {
     },
     sort: (tx, categoryId, name) => applyCategory(db, userId, tx, categoryId, name || null),
     dismiss: dismissSignal,
+    saveEntry: async (d, old) => {
+      const move = d.type === 'transfer'
+      const row = {
+        type: d.type, amount: d.amount, category_id: move ? null : d.categoryId, account_id: d.walletId, to_account_id: move ? d.toId : null,
+        scope: d.type === 'expense' && d.family ? 'family' as const : 'self' as const, txn_date: d.date, note: d.note || null,
+      }
+      if (old) {
+        await updateTransaction(old.id, row)
+        // Given a category by hand, so it no longer waits to be sorted.
+        if (row.category_id !== old.category_id || move) ok(await db.from('inbound_signals').update({ status: 'logged' }).eq('transaction_id', old.id).eq('status', 'needs_review'))
+        return
+      }
+      const { count } = await db.from('transactions').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('txn_date', localYmd())
+      await createTransaction({ user_id: userId, ...row, goal_id: null, recurring_id: null, source: 'manual' })
+      if (count === 0) await awardXP(userId, 'finance_log', { txn_date: d.date }).catch(console.error)
+    },
+    removeEntry: async tx => {
+      // Its bank message is closed first. Otherwise it would come back as a message that needs a look.
+      ok(await db.from('inbound_signals').update({ status: 'ignored' }).eq('transaction_id', tx.id).eq('status', 'needs_review'))
+      await deleteTransaction(tx.id)
+    },
+    setBalance: async (walletId, actual) => {
+      // Worked out from a fresh copy, because a bank message may have arrived since the screen loaded.
+      const now = (await money()).wallets.find(w => w.id === walletId)
+      if (!now) throw new Error('This wallet is no longer there')
+      const diff = Math.round((actual - now.balance) * 100) / 100
+      if (diff) await createTransaction({
+        user_id: userId, type: diff > 0 ? 'income' : 'expense', amount: Math.abs(diff), category_id: null, account_id: walletId, to_account_id: null,
+        goal_id: null, scope: 'self', txn_date: localYmd(), note: ADJUSTMENT, recurring_id: null, source: 'manual',
+      })
+    },
     ate: (item, date) => logPlannedMeal(userId, item, date),
     unate: deleteMeal,
     lastSets: async id => (await getLastSetsForExercise(userId, id))?.sets.filter(s => !s.is_warmup) ?? [],

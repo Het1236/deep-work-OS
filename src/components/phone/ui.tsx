@@ -9,7 +9,10 @@ export type Ph = {
   api: PhoneApi
   data: PhoneData
   native: NativeStatus | null
-  go: (v: View) => void
+  id: string | null
+  go: (v: View, id?: string) => void
+  // Back to where this screen was opened from, or to `to` when it was opened directly.
+  leave: (to: View) => void
   say: (text: string, action?: { label: string; run: () => void }) => void
   // Runs a change, shows what went wrong if it fails, then reloads. True when it worked.
   run: (job: () => Promise<unknown>, done?: string) => Promise<boolean>
@@ -18,7 +21,7 @@ export type Ph = {
 export const PhContext = createContext<Ph | null>(null)
 export const usePh = () => useContext(PhContext)!
 
-const PARENT: Partial<Record<View, View>> = { focus: 'rooms', story: 'rooms', library: 'rooms', close: 'rooms', ask: 'rooms', udhaar: 'rooms', health: 'money', catchup: 'health' }
+const PARENT: Partial<Record<View, View>> = { focus: 'rooms', story: 'rooms', library: 'rooms', close: 'rooms', ask: 'rooms', udhaar: 'rooms', health: 'money', catchup: 'health', payments: 'money', entry: 'money', wallet: 'money' }
 export const tabOf = (v: View): View => { let t = v; while (PARENT[t]) t = PARENT[t]!; return t }
 
 export function Screen({ ground, ox = '50%', tabbed, className = '', children, style }: { ground?: string; ox?: string; tabbed?: boolean; className?: string; children: ReactNode; style?: CSSProperties }) {
@@ -26,10 +29,10 @@ export function Screen({ ground, ox = '50%', tabbed, className = '', children, s
 }
 
 export function Back({ title, to, glass }: { title: string; to: View; glass?: boolean }) {
-  const { go } = usePh()
+  const { leave } = usePh()
   return (
     <div className="ph-row">
-      <button type="button" className="ph-round" aria-label="Back" onClick={() => go(to)} style={glass ? { background: 'rgba(12,7,4,.7)' } : undefined}><Icon n="back" s={21} /></button>
+      <button type="button" className="ph-round" aria-label="Back" onClick={() => leave(to)} style={glass ? { background: 'rgba(12,7,4,.7)' } : undefined}><Icon n="back" s={21} /></button>
       <h1 className="ph-clip" style={{ fontSize: 20, fontWeight: 700 }}>{title}</h1>
     </div>
   )

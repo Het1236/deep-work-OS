@@ -13,19 +13,20 @@ import Body from './Body'
 import Focus from './Focus'
 import Capture, { queued } from './Capture'
 import { Ask, CloseDay, Library, Rooms, Story } from './Rooms'
+import { Entry, Payments, WalletPage } from './Ledger'
 import { CatchUp, ThisPhone, Udhaar } from './Records'
 import './phone.css'
 
-const VIEWS: Record<View, () => React.ReactNode> = { today: Today, money: Money, body: Body, rooms: Rooms, focus: Focus, story: Story, library: Library, health: ThisPhone, catchup: CatchUp, udhaar: Udhaar, close: CloseDay, ask: Ask }
+const VIEWS: Record<View, () => React.ReactNode> = { today: Today, money: Money, body: Body, rooms: Rooms, focus: Focus, story: Story, library: Library, health: ThisPhone, catchup: CatchUp, udhaar: Udhaar, close: CloseDay, ask: Ask, payments: Payments, entry: Entry, wallet: WalletPage }
 const TABS: { view: View; label: string; icon: IconName; tone: string }[] = [
   { view: 'today', label: 'Today', icon: 'sun', tone: 'sky' }, { view: 'money', label: 'Money', icon: 'rs', tone: 'mint' }, { view: 'body', label: 'Body', icon: 'body', tone: 'coral' }, { view: 'rooms', label: 'Rooms', icon: 'rooms', tone: 'honey' },
 ]
-const GROUND: Partial<Record<View, string>> = { money: 'var(--gm)', health: 'var(--gm)', catchup: 'var(--gm)', body: 'var(--gc)', focus: 'var(--gi)', library: '#1a0f08' }
+const GROUND: Partial<Record<View, string>> = { money: 'var(--gm)', health: 'var(--gm)', catchup: 'var(--gm)', payments: 'var(--gm)', entry: 'var(--gm)', wallet: 'var(--gm)', body: 'var(--gc)', focus: 'var(--gi)', library: '#1a0f08' }
 
-type Place = { view: View; cap: 'type' | 'speak' | 'open' | null }
+type Place = { view: View; id?: string | null; cap: 'type' | 'speak' | 'open' | null }
 const place = (): Place => {
   const q = new URLSearchParams(window.location.search), v = q.get('v') as View, c = q.get('c')
-  return { view: v in VIEWS ? v : 'today', cap: c === 'type' || c === 'speak' || c === 'open' ? c : null }
+  return { view: v in VIEWS ? v : 'today', id: q.get('id'), cap: c === 'type' || c === 'speak' || c === 'open' ? c : null }
 }
 
 export default function PhoneApp({ api }: { api: PhoneApi }) {
@@ -74,11 +75,16 @@ export default function PhoneApp({ api }: { api: PhoneApi }) {
   const move = useCallback((next: Place) => {
     const q = new URLSearchParams(window.location.search)
     q.set('v', next.view); if (next.cap) q.set('c', next.cap); else q.delete('c')
-    window.history.pushState(null, '', `${window.location.pathname}?${q}`)
+    if (next.id) q.set('id', next.id); else q.delete('id')
+    // Leaving the capture sheet for a screen takes the sheet's place, so Back does not open it again.
+    const depth = window.history.state?.ph ?? 0, url = `${window.location.pathname}?${q}`
+    if (new URLSearchParams(window.location.search).has('c') && !next.cap) window.history.replaceState({ ph: depth }, '', url)
+    else window.history.pushState({ ph: depth + 1 }, '', url)
     pushed.current = true
     setAt(old => { if (old.view !== next.view) setPrev(old.view); return next })
   }, [])
-  const go = useCallback((view: View) => move({ view, cap: null }), [move])
+  const go = useCallback((view: View, id?: string) => move({ view, id, cap: null }), [move])
+  const leave = useCallback((to: View) => { if (window.history.state?.ph) window.history.back(); else go(to) }, [go])
   const closeCap = () => { setShared(''); if (pushed.current) window.history.back(); else { window.history.replaceState(null, '', `${window.location.pathname}?v=${at.view}`); setAt({ ...at, cap: null }) } }
   useEffect(() => {
     const pop = () => { const n = place(); setAt(old => { if (old.view !== n.view) setPrev(old.view); return n }) }
@@ -127,7 +133,7 @@ export default function PhoneApp({ api }: { api: PhoneApi }) {
     if (rgb) send('ground', { color: `#${rgb.map(n => n.toString(16).padStart(2, '0')).join('')}`, light: rgb[0] * .3 + rgb[1] * .59 + rgb[2] * .11 > 140 })
   }, [at.view, theme, shown])
 
-  const ctx = useMemo(() => data && { api, data, native, go, say, run, refresh }, [api, data, native, go, say, run, refresh])
+  const ctx = useMemo(() => data && { api, data, native, id: at.id ?? null, go, leave, say, run, refresh }, [api, data, native, at.id, go, leave, say, run, refresh])
   const tab = tabOf(at.view), slot = TABS.findIndex(t => t.view === tab), Now = VIEWS[at.view]
   const waiting = typeof window !== 'undefined' && !at.cap && queued().length > 0
 
@@ -136,11 +142,11 @@ export default function PhoneApp({ api }: { api: PhoneApi }) {
       {!ctx ? <div className="ph-wait" role="status" aria-label="Opening Life OS"><i className="ph-breathe" /></div> : (
         <PhContext.Provider value={ctx}>
           <div inert={!!at.cap} style={{ display: 'contents' }}>
-            <Now key={at.view} />
+            <Now key={`${at.view}${at.id ?? ''}`} />
             {at.view === tab && <nav className="ph-nav" aria-label="Main">
               <span className={`ph-slide ph-${TABS[slot].tone}`} style={{ transform: `translateX(calc(${slot * 100}% + ${slot > 1 ? 76 : 0}px))` }} />
               {TABS.map((t, i) => <button key={t.view} type="button" aria-current={i === slot ? 'page' : undefined} onClick={() => { if (at.view !== t.view) go(t.view) }} style={{ gridColumn: i < 2 ? i + 1 : i + 2, gridRow: 1 }}><Icon n={t.icon} s={23} />{t.label}</button>)}
-              <button type="button" className="ph-plus" aria-label={waiting ? 'Capture, one note is waiting' : 'Capture'} style={{ gridColumn: 3, gridRow: 1 }} onClick={() => move({ view: at.view, cap: 'open' })}><Icon n="plus" s={30} w={2.6} />{waiting && <span className="ph-dot" />}</button>
+              <button type="button" className="ph-plus" aria-label={waiting ? 'Capture, one note is waiting' : 'Capture'} style={{ gridColumn: 3, gridRow: 1 }} onClick={() => move({ ...at, cap: 'open' })}><Icon n="plus" s={30} w={2.6} />{waiting && <span className="ph-dot" />}</button>
             </nav>}
           </div>
           {offline && <div className="ph-off" role="status">No internet. Showing what was last loaded</div>}

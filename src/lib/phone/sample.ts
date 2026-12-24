@@ -1,6 +1,6 @@
 // Made-up data for /dev/phone only. Nothing here is real.
 import type { PhoneApi, PhoneData } from './api'
-import { addDays } from './compute'
+import { addDays, ADJUSTMENT, walletChange } from './compute'
 import { localYmd } from '@/lib/nutrition'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -40,12 +40,15 @@ export function sampleApi(): PhoneApi {
     .map(([note, amount, group, categoryId], i) => ({ id: `b${i}`, signalIds: [`b${i}`], at: '', group, why: group === 'unclear' ? 'Sent from an ordinary phone number. Could be a scam' : null, type: 'expense', amount, date: '2026-10-08', accountId: 'k', toAccountId: null, categoryId, merchant: null, note, ref: null, match: group === 'maybe' ? { id: 'x', note: 'Spotify', date: '2026-10-09', amount } : null }))
   let last: any = null
 
+  const start = new Map(wallets.map(w => [w.id, w.balance - txns.reduce((s, t) => s + walletChange(t, w.id), 0)]))
+  const purse = () => wallets.map(w => ({ ...w, balance: Math.round((start.get(w.id) + txns.reduce((s, t) => s + walletChange(t, w.id), 0)) * 100) / 100 }))
+
   const load = async (): Promise<PhoneData> => {
     await net()
     const debt: any = { tx: txns.find(t => t.id === 'd1'), direction: 'lent', person: 'Rohan', original: 500, repaid: 500 - owed, outstanding: owed, daysOut: 3, overdue: false }
     return {
       name: 'Het', today: T, stale: false,
-      money: { txns: [...txns], cats, wallets, debts: owed ? [debt] : [], review: [...review], lastSms: new Date(Date.now() - 12 * 60_000).toISOString() },
+      money: { txns: [...txns], cats, wallets: purse(), debts: owed ? [debt] : [], review: [...review], lastSms: new Date(Date.now() - 12 * 60_000).toISOString() },
       plan: { date: T, dayOfWeek: 0, blocks, warnings: [], totals: { kcal: 0, protein_g: 0 } },
       body: { day: programDay, meals: [...meals], plan, proteinGoal: 135, trained: [...trained] },
       evening: { habits, logs: [...logs], journal, tasksDone: [{ id: 'k', title: 'Print lab file' } as any], focus: [...focus] },
@@ -57,6 +60,9 @@ export function sampleApi(): PhoneApi {
     load,
     sort: async (t, c, name) => { await net(); txns = txns.map(x => x.id === t.id ? { ...x, category_id: c, note: name || x.note } : x); review = review.filter(r => r.transaction_id !== t.id) },
     dismiss: async id => { await net(); review = review.filter(r => r.id !== id) },
+    saveEntry: async (d, old) => { await net(); const row = { type: d.type, amount: d.amount, category_id: d.categoryId || null, account_id: d.walletId, to_account_id: d.toId || null, txn_date: d.date, note: d.note || null, scope: d.family ? 'family' : 'self' }; txns = old ? txns.map(t => t.id === old.id ? { ...t, ...row } : t) : [...txns, { ...tx(0, 0, '', ''), merchant: null, source: 'manual', ...row }]; if (old) review = review.filter(r => r.transaction_id !== old.id) },
+    removeEntry: async t => { await net(); txns = txns.filter(x => x.id !== t.id); review = review.filter(r => r.transaction_id !== t.id) },
+    setBalance: async (id, actual) => { await net(); const diff = actual - purse().find(w => w.id === id)!.balance; txns = [...txns, tx(0, Math.abs(diff), '', ADJUSTMENT, { type: diff > 0 ? 'income' : 'expense', account_id: id, category_id: null, merchant: null, source: 'manual' })] },
     ate: async item => { await net(); meals = [...meals, { ...item, id: `ate${Date.now()}`, name: item.title, source: 'plan' }] },
     unate: async id => { await net(); meals = meals.filter(m => m.id !== id) },
     lastSets: async id => { await wait(80); return id === 'lat' ? [45, 45, 47.5].map((w, i) => ({ weight_kg: w, reps: 10, set_index: i, hold_seconds: null, duration_seconds: null, distance_km: null })) as any : [] },

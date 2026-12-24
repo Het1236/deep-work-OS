@@ -2,11 +2,11 @@
 import type { DayPlan, FinanceAccount, FinanceCategory, Habit, HabitLog, InboundSignal, Meal, Task, TimelineBlock, Transaction } from '../types.ts'
 
 export type Tone = 'mint' | 'coral' | 'iris' | 'sky' | 'honey'
-export type View = 'today' | 'money' | 'body' | 'rooms' | 'focus' | 'story' | 'library' | 'health' | 'catchup' | 'udhaar' | 'close' | 'ask'
+export type View = 'today' | 'money' | 'body' | 'rooms' | 'focus' | 'story' | 'library' | 'health' | 'catchup' | 'udhaar' | 'close' | 'ask' | 'payments' | 'entry' | 'wallet'
 export type DayMinutes = { date: string; minutes: number }
 export type Trained = { date: string; title: string; minutes: number; kg: number; km: number }
 
-const ADJUSTMENT = 'Balance adjustment'
+export const ADJUSTMENT = 'Balance adjustment'
 const r2 = (n: number) => Math.round(n * 100) / 100
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const noon = (s: string) => new Date(`${s}T12:00:00`)
@@ -51,6 +51,33 @@ export const toneOf = (name: string): Tone =>
     : /educat|study|entertain|subscr/i.test(name) ? 'iris' : /allow|salary|freelance|gift|bank/i.test(name) ? 'mint' : 'honey'
 
 export const payee = (t: Transaction) => (t.note || t.merchant || 'Payment').replace(/^a\/c\s*/i, '')
+
+// Rupees with paise only when there are some.
+export const exact = (n: number) => `${n < 0 ? '−' : ''}₹${Math.abs(r2(n)).toLocaleString('en-IN', { minimumFractionDigits: r2(n) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`
+
+// What the add and edit form holds. walletId is where it left (or arrived, for income).
+export type EntryDraft = { type: 'expense' | 'income' | 'transfer'; amount: number; categoryId: string; walletId: string; toId: string; date: string; note: string; family: boolean }
+
+export const flow = (t: Transaction): '+' | '−' | '' => t.type === 'income' ? '+' : t.type === 'expense' ? '−' : t.type === 'transfer' ? '' : t.account_id ? '−' : '+'
+
+// How much one entry moves one wallet. Same rule as accountBalance on the website.
+export function walletChange(t: Transaction | EntryDraft, wallet: string): number {
+  const [from, to] = 'walletId' in t ? [t.walletId, t.toId] : [t.account_id, t.to_account_id], n = Number(t.amount)
+  if (t.type === 'income') return from === wallet ? n : 0
+  return (from === wallet ? -n : 0) + (t.type !== 'expense' && to === wallet ? n : 0)
+}
+
+export function entries(txns: Transaction[], cats: FinanceCategory[], q: string, wallet: string): Transaction[] {
+  const word = q.trim().toLowerCase().replace(/[₹,]/g, ''), names = new Map(cats.map(c => [c.id, c.name.toLowerCase()]))
+  return txns
+    .filter(t => (!wallet || t.account_id === wallet || t.to_account_id === wallet)
+      && (!word || [t.note, t.merchant, t.person, names.get(t.category_id ?? '')].some(x => x?.toLowerCase().includes(word)) || String(Number(t.amount)) === word))
+    .sort((a, b) => b.txn_date.localeCompare(a.txn_date) || b.created_at.localeCompare(a.created_at))
+}
+
+// The same money already recorded within two days, so it is not added twice.
+export const sameAlready = (txns: Transaction[], d: EntryDraft) => txns.find(t => t.type === d.type && t.note !== ADJUSTMENT && t.account_id === d.walletId
+  && Math.abs(Number(t.amount) - d.amount) < .005 && Math.abs(Date.parse(t.txn_date) - Date.parse(d.date)) <= 2 * 86_400_000)
 
 export type PayCard = { tx: Transaction; choices: FinanceCategory[]; times: number }
 

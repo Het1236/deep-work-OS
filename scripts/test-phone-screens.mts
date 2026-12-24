@@ -1,5 +1,6 @@
 // Run: node scripts/test-phone-screens.mts
-import { allowance, weekBars, payCards, dialEvents, eventAt, repeats, weekStory, noticed, clock, rupees } from '../src/lib/phone/compute.ts'
+import { allowance, weekBars, payCards, dialEvents, eventAt, repeats, weekStory, noticed, clock, rupees, entries, exact, flow, sameAlready, walletChange } from '../src/lib/phone/compute.ts'
+import { accountBalance } from '../src/lib/finance.ts'
 import { answer, checkQuery } from '../src/lib/phone/ask.ts'
 
 let failed = 0
@@ -64,5 +65,19 @@ eq('refuses unknown', checkQuery({ metric: 'delete everything' }, [], T), null)
 eq('fixes dates', checkQuery({ metric: 'spent', from: '2027-01-01', to: '2026-12-01', category: 'travel' }, ['Travel'], T), { metric: 'spent', from: '2026-12-01', to: T, category: 'Travel', text: null })
 eq('adds up', answer(checkQuery({ metric: 'spent', from: '2026-12-01', to: T }, [], T)!, [{ date: T, title: 'a', value: 100 }, { date: T, title: 'b', value: 50.4 }]).headline, '₹150')
 eq('nothing', answer(checkQuery({ metric: 'spent' }, [], T)!, []).headline, 'Nothing found')
+
+console.log('adding and editing by hand')
+const k = { account_id: 'k' }, all = [
+  tx(T, 80.5, { ...k, note: 'Chai', created_at: '2' }), tx(T, 1200, { ...k, type: 'income', note: 'Allowance', created_at: '3' }), tx('2026-12-20', 300, { ...k, to_account_id: 'c', type: 'transfer', category_id: null, created_at: '1' }),
+  tx('2026-12-19', 500, { ...k, type: 'lend', person: 'Rohan', category_id: null, created_at: '1' }), tx('2026-12-22', 200, { account_id: null, to_account_id: 'c', type: 'repayment', person: 'Rohan', category_id: null, created_at: '1' }),
+]
+for (const w of ['k', 'c']) eq(`wallet ${w} agrees with the website`, all.reduce((s, t) => s + walletChange(t, w), 0), accountBalance({ id: w, opening_balance: 0 } as any, all))
+eq('newest first', entries(all, cats, '', '').map(t => t.note ?? t.type), ['Allowance', 'Chai', 'repayment', 'transfer', 'lend'])
+eq('search by name, category, person and amount', ['chai', 'dining', 'ROHAN', '₹1,200', 'zzz'].map(q => entries(all, cats, q, '').length), [1, 2, 2, 1, 0])
+eq('one wallet, both sides of a move', entries(all, cats, '', 'c').length, 2)
+eq('signs', all.map(flow), ['−', '+', '', '−', '+'])
+eq('paise only when there are some', [exact(80.5), exact(1200), exact(-15.34)], ['₹80.50', '₹1,200', '−₹15.34'])
+const draft: any = { type: 'expense', amount: 80.5, walletId: 'k', toId: '', date: '2026-12-21', categoryId: 'food', note: '', family: false }
+eq('warns about the same payment', [sameAlready(all, draft)?.note, sameAlready(all, { ...draft, date: '2026-12-20' }), sameAlready(all, { ...draft, walletId: 'c' })], ['Chai', undefined, undefined])
 
 if (failed) { console.log(`\n${failed} failed`); process.exit(1) } else console.log('\nall passed')

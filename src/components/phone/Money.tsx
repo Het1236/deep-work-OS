@@ -1,7 +1,8 @@
 'use client'
 import { useMemo, useRef, useState } from 'react'
-import { allowance, niceDate, payCards, payee, repeats, rupees, toneOf, weekBars, type PayCard } from '@/lib/phone/compute'
+import { allowance, entries, exact, niceDate, payCards, payee, repeats, rupees, toneOf, weekBars, type PayCard } from '@/lib/phone/compute'
 import { Icon } from './icons'
+import { EntryRow } from './Ledger'
 import { ago, isQuiet, Missing, Screen, usePh } from './ui'
 
 function Pay({ card, onSort }: { card: PayCard; onSort: (catId: string, name: string, label?: string) => void }) {
@@ -46,7 +47,7 @@ export default function Money() {
   const m = data.money
   const v = useMemo(() => m && {
     a: allowance(m.cats, m.wallets, m.txns, data.today), bars: weekBars(m.txns, data.today),
-    cards: payCards(m.review, m.txns, m.cats), soon: repeats(m.txns, data.today),
+    cards: payCards(m.review, m.txns, m.cats), latest: entries(m.txns, m.cats, '', '').slice(0, 4), soon: repeats(m.txns, data.today),
   }, [m, data.today])
   if (!m || !v) return <Screen tabbed ground="var(--gm)" ox="32%"><h1 className="ph-serif" style={{ fontSize: 42 }}>Money</h1><Missing what="Your money" /></Screen>
 
@@ -70,6 +71,8 @@ export default function Money() {
         <h1 className="ph-num" style={{ margin: '4px 0 6px', fontSize: 'clamp(54px,19vw,76px)', color: a.overBy ? 'var(--coral)' : 'var(--mint)' }}>{rupees(a.overBy || a.perDay)}</h1>
         <p className="ph-mu">{a.overBy ? `with ${niceDate(a.until)} still to come` : `a day until ${niceDate(a.until)}`}. {a.basis === 'budget' ? `From ${a.names.length === 1 ? 'your budget' : 'your budgets'} for ${new Intl.ListFormat('en-IN').format(a.names)}.` : 'From what is in your wallets, because no budgets are set.'}</p>
       </div>
+
+      <button type="button" className="ph-btn big ph-mint" onClick={() => go('entry')}><Icon n="plus" s={22} w={2.4} />Add a payment</button>
 
       <div>
         <div className="ph-bars">
@@ -99,9 +102,13 @@ export default function Money() {
         </div>
       ))}
 
+      <div className="ph-card"><b>Your wallets</b><p className="ph-mu" style={{ fontSize: 14, marginTop: 2 }}>Tap one to correct its balance</p><div className="ph-list" style={{ marginTop: 6 }}>{m.wallets.map(w => <button key={w.id} type="button" className="ph-between" style={{ width: '100%', background: 'none', textAlign: 'left', alignItems: 'center' }} aria-label={`${w.name}, ${exact(w.balance)}`} onClick={() => go('wallet', w.id)}><span>{w.name}</span><span className="ph-row" style={{ gap: 8 }}><b>{rupees(w.balance)}</b><Icon n="pen" s={18} /></span></button>)}</div></div>
+
+      <div className="ph-card"><b>Latest payments</b><div className="ph-list">{v.latest.map(t => <div key={t.id} style={{ padding: 0 }}><EntryRow t={t} /></div>)}</div><button type="button" className="ph-btn quiet" style={{ width: '100%', marginTop: 12 }} onClick={() => go('payments')}>See all and edit</button></div>
+
       {soon.length > 0 && <div className="ph-card"><b>Coming up</b><div className="ph-list">{soon.map(r => <div key={r.name} className="ph-between" style={{ alignItems: 'center' }}><span>{r.name}<br /><span className="ph-mu" style={{ fontSize: 14 }}>Around {niceDate(r.due)}</span></span><b>{rupees(r.amount)}</b></div>)}</div></div>}
 
-      <div className="ph-card"><div className="ph-list">{m.wallets.map(w => <div key={w.id} className="ph-between" style={{ alignItems: 'center' }}><span>{w.name}</span><b>{rupees(w.balance)}</b></div>)}</div></div>
+
     </Screen>
   )
 }

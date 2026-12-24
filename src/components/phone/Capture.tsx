@@ -35,7 +35,7 @@ const mealNow = (): MealType => { const h = new Date().getHours(); return h < 11
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export default function Capture({ close, mode, shared }: { close: () => void; mode: 'type' | 'speak' | null; shared: string }) {
-  const { api, data, run, say, refresh } = usePh()
+  const { api, data, go, run, say, refresh } = usePh()
   const [text, setText] = useState(() => shared || queued()[0] || '')
   const [fromQueue] = useState(() => !shared && !!queued()[0])
   const [actions, setActions] = useState<CaptureAction[] | null>(null)
@@ -151,6 +151,7 @@ export default function Capture({ close, mode, shared }: { close: () => void; mo
         <button type="button" disabled={!ready || (!!meal && !meal.items.length)} onClick={save} className="ph-btn ink" style={{ flex: 1, minHeight: 76, borderRadius: 28, fontSize: 18, background: bill && !match && cat ? `var(--${toneOf(data.money?.cats.find(c => c.id === cat)?.name ?? '')})` : undefined, color: bill && !match && cat ? 'var(--on)' : undefined }}>{label}</button>
       </div>
       <div className="ph-ways">
+        <button type="button" onClick={() => go('entry')}><Icon n="pen" />Form</button>
         <button type="button" onClick={() => { setMeal(null); setBill(null); setTimeout(() => box.current?.focus()) }}><Icon n="key" />Type</button>
         <label><Icon n="cam" />Meal<input className="ph-hide" type="file" accept="image/*" capture="environment" onChange={e => photo(e, 'meal')} /></label>
         <label><Icon n="rs" />Bill<input className="ph-hide" type="file" accept="image/*" capture="environment" onChange={e => photo(e, 'bill')} /></label>
