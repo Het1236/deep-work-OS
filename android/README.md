@@ -3,10 +3,10 @@
 A small app around `/m` on the website: same sign-in, same data. It adds what a website cannot do: read bank SMS,
 payment notifications with buttons, home widget, quick tile, sharing into Life OS, quiet mode, "leave by" alerts, fingerprint lock.
 
-**Not compiled yet.** It was written on a PC without Google's Android tools. Only `BankFilter.java` has been compiled and
-tested (`sh scripts/test-phone-java.sh`). Expect to fix small build errors the first time.
+**Builds cleanly, not tried on a phone yet** (24 Dec 2026). `BankFilter.java` also has its own test: `sh scripts/test-phone-java.sh`.
 
 ## Before the first build
+On Het's PC the tools are in `~/.lifeos-android` (`sdk`, `gradle-9.6.0`). Set `ANDROID_HOME` to the `sdk` folder.
 - JDK 17 or newer, Gradle 9.6.0 or newer, Android SDK platform 36 and build tools 36.0.0 (Google's licence must be accepted).
 - `supabase_scripts/2026-12-23-phone-app.sql` applied, and the website with `/m` and `/api/phone/*` deployed.
 
@@ -18,7 +18,7 @@ Make it once, outside this folder, and keep a copy somewhere safe. Updates must 
 Then write `~/.lifeos-android/signing.properties` with `storeFile`, `storePassword`, `keyAlias`, `keyPassword`.
 
 ## Build and install
-    gradle assembleRelease
+    gradle --project-cache-dir ~/.lifeos-android/cache assembleRelease
     adb install -r ~/.lifeos-android/build/app/outputs/apk/release/app-release.apk
 
 Installing by cable avoids Android's block on SMS access. If the APK is opened on the phone instead: App info, three dots, "Allow restricted settings".

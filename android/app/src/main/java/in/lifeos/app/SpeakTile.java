@@ -1,11 +1,13 @@
 package in.lifeos.app;
 
+import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.os.Build;
 import android.service.quicksettings.TileService;
 
 /** Pull down, tap, talk. */
 public final class SpeakTile extends TileService {
+    @SuppressLint("StartActivityAndCollapseDeprecated") // the old call only runs below Android 14
     @SuppressWarnings("deprecation")
     @Override public void onClick() {
         unlockAndRun(() -> {
