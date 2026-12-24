@@ -1,12 +1,15 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { X, Share } from 'lucide-react'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type BIPEvent = any
 
 export default function InstallHint() {
+  // The phone screens have their own navigation where this would sit.
+  const onPhone = /^\/(m|dev\/phone)(\/|$)/.test(usePathname() ?? '')
   const [visible, setVisible] = useState(false)
   const [isIOS, setIsIOS] = useState(false)
   const [deferred, setDeferred] = useState<BIPEvent | null>(null)
@@ -26,7 +29,7 @@ export default function InstallHint() {
     return () => window.removeEventListener('beforeinstallprompt', onBIP)
   }, [])
 
-  if (!visible) return null
+  if (!visible || onPhone) return null
 
   function dismiss() {
     localStorage.setItem('installHintDismissed', '1')

@@ -335,7 +335,7 @@ export type DebtStatus = {
 }
 
 // Raw bank SMS / order email captured by the auto-logging ingest routes.
-export type SignalStatus = 'logged' | 'enriched' | 'pending_match' | 'needs_review' | 'ignored' | 'duplicate'
+export type SignalStatus = 'logged' | 'enriched' | 'pending_match' | 'needs_review' | 'ignored' | 'duplicate' | 'backfill'
 export type InboundSignal = {
   id: string
   user_id: string
@@ -446,7 +446,7 @@ export type NutritionTargets = {
 }
 
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack' | 'drink'
-export type MealSource = 'manual' | 'photo' | 'suggestion' | 'capture'
+export type MealSource = 'manual' | 'photo' | 'suggestion' | 'capture' | 'plan'
 
 export type Meal = {
   id: string

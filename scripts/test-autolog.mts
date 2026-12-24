@@ -55,7 +55,7 @@ eq('first name no', firstNameMatch('TIRTHANKAR X', 'Tirth'), false)
 eq('S1 spotify rule', pick(classify(parseBankSms(S1)!, S1, ctx)), { type: 'expense', accountId: 'wS', toAccountId: null, categoryId: 'cSub', merchant: 'spotify india', needsReview: false, udhaar: null, askTa: false })
 eq('K3 father allowance', pick(classify(parseBankSms(K3)!, K3, ctx)), { type: 'income', accountId: 'wK', toAccountId: null, categoryId: 'cAllow', merchant: 'jignesh ka', needsReview: false, udhaar: null, askTa: false })
 eq('K2 bank charge', pick(classify(parseBankSms(K2)!, K2, ctx)), { type: 'expense', accountId: 'wK', toAccountId: null, categoryId: 'cBank', merchant: null, needsReview: false, udhaar: null, askTa: false })
-eq('K1 unknown → Misc review', pick(classify(parseBankSms(K1)!, K1, ctx)), { type: 'expense', accountId: 'wK', toAccountId: null, categoryId: 'cMisc', merchant: null, needsReview: true, udhaar: null, askTa: false })
+eq('K1 unknown → Misc review', pick(classify(parseBankSms(K1)!, K1, ctx)), { type: 'expense', accountId: 'wK', toAccountId: null, categoryId: 'cMisc', merchant: 'xx0051', needsReview: true, udhaar: null, askTa: false })
 eq('S2 X2270 → Kalupur + udhaar ask', pick(classify(parseBankSms(S2)!, S2, ctx)), { type: 'income', accountId: 'wK', toAccountId: null, categoryId: 'cOther', merchant: 'tirth kaushalkumar', needsReview: false, udhaar: 'd1', askTa: false })
 const TA = 'A/C XX2270 IS CREDITED BY RS.4000.00 ON 01-10-2026 BY TRANSFER. AVL BAL IS RS.6025.04.INFO: NEFT/AHMEDABAD UNIVERSITY/SALARY -KCCBL'
 eq('TA salary ask', pick(classify(parseBankSms(TA)!, TA, ctx)), { type: 'income', accountId: 'wK', toAccountId: null, categoryId: 'cTA', merchant: 'neft ahmedabad', needsReview: false, udhaar: null, askTa: true })
@@ -64,6 +64,9 @@ const ATM = 'A/C XX2270 IS DEBITED BY RS.500.00 ON 02-10-2026 BY ATM CASH WDL. A
 eq('ATM → transfer to cash', pick(classify(parseBankSms(ATM)!, ATM, ctx)), { type: 'transfer', accountId: 'wK', toAccountId: 'wC', categoryId: null, merchant: null, needsReview: false, udhaar: null, askTa: false })
 const UNK = 'A/c XX9999 debited by Rs.10.00 on 25-08-26 RefNo 111111 - KCCBL'
 eq('unknown last4 → review', classify(parseBankSms(UNK)!, UNK, ctx).kind, 'review')
+
+const named = classify(parseBankSms(K1)!, K1, { ...ctx, rules: [...ctx.rules, { match: 'xx0051', category_id: 'cSub', label: 'Fafda stall' }] })
+eq('account ending remembered', named.kind === 'tx' && [named.categoryId, named.note, named.needsReview], ['cSub', 'Fafda stall (XX0051)', false])
 
 console.log('email helpers')
 eq('platform amazon', platformFrom('Amazon.in <auto-confirm@amazon.in>'), 'amazon')

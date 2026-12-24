@@ -1,0 +1,4 @@
+plugins { id 'com.android.application' version '9.5.0' apply false }
+
+// Kept out of the project folder: OneDrive would lock and upload thousands of build files.
+allprojects { layout.buildDirectory = file("${System.getProperty('user.home')}/.lifeos-android/build/${project.name}") }

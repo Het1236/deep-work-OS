@@ -1,0 +1,90 @@
+// Made-up data for /dev/phone only. Nothing here is real.
+import type { PhoneApi, PhoneData } from './api'
+import { addDays } from './compute'
+import { localYmd } from '@/lib/nutrition'
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const wait = (ms = 250) => new Promise(r => setTimeout(r, ms))
+const offline = () => (window as any).__phoneOffline === true
+const net = async () => { await wait(); if (offline()) throw new TypeError('Failed to fetch') }
+
+export function sampleApi(): PhoneApi {
+  const T = localYmd(), day = (n: number) => addDays(T, n)
+  const cats: any[] = [['food', 'Food & Dining', 6000], ['travel', 'Travel', 2500], ['edu', 'Education', 1500], ['ent', 'Entertainment', null], ['misc', 'Misc', null]]
+    .map(([id, name, b], i) => ({ id, name, kind: 'expense', monthly_budget: b, sort_order: i, is_archived: false, default_scope: 'self' }))
+  const wallets: any[] = [['k', 'Kalupur', 'bank', 3180], ['s', 'SBI', 'bank', 1240], ['c', 'Cash', 'cash', 460]].map(([id, name, type, balance]) => ({ id, name, type, balance, is_active: true }))
+  let n = 0
+  const tx = (d: number, amount: number, category_id: string, note: string, o: any = {}): any => ({ id: `t${n++}`, type: 'expense', amount, category_id, note, txn_date: day(d), account_id: 'k', to_account_id: null, scope: 'self', merchant: note.toLowerCase(), source: 'sms', created_at: new Date().toISOString(), ...o })
+  let txns = [
+    tx(0, 55, 'misc', 'a/c XX4417', { id: 'p1', merchant: 'xx4417' }), tx(0, 231, 'travel', 'Cab to campus'), tx(-1, 100, 'misc', 'Metro card', { id: 'p2' }), tx(-1, 310, 'food', 'Paneer and curd'),
+    tx(-2, 150, 'misc', 'a/c XX0932', { id: 'p3', merchant: 'xx0932' }), tx(-3, 320, 'food', 'Campus canteen'), tx(-4, 640, 'food', 'Dinner with friends'), tx(-5, 95, 'food', 'Tea and snacks'), tx(-6, 210, 'travel', 'Auto'),
+    tx(-9, 890, 'food', 'Groceries'), tx(-11, 630, 'food', 'Lunch'), ...[-26, -57, -87].map(d => tx(d, 179, 'ent', 'Music subscription')),
+    tx(-3, 500, '', 'Lent', { id: 'd1', type: 'lend', person: 'Rohan', category_id: null }),
+  ]
+  let review: any[] = ['p1', 'p2', 'p3'].map((id, i) => ({ id: `s${i}`, transaction_id: id, body: '', received_at: new Date().toISOString(), status: 'needs_review' }))
+  review.push({ id: 's9', transaction_id: null, body: 'A/c credited by Rs.2000 -SBI', error: 'Bank text from an ordinary phone number. Could be a scam.', received_at: new Date().toISOString() })
+  let meals: any[] = [['Oats and milk', 22], ['Rajma, rice and salad', 31], ['Whey and banana', 43]].map(([name, p], i) => ({ id: `m${i}`, name, protein_g: p, kcal: 450, meal_type: 'lunch', source: 'manual', eaten_at: '' }))
+  const plan: any[] = [{ id: 'mp', title: 'Paneer, two rotis, curd', slot_label: 'Dinner', slot_time: '19:30', protein_g: 34, kcal: 620, carbs_g: 60, fat_g: 24, meal_type: 'dinner', day_of_week: 0 }]
+  const ex = (id: string, name: string, metric_type: string, sets = 3, o: any = {}): any => ({ id: `pe-${id}`, exercise_id: id, target_sets: sets, target_reps_min: 8, target_reps_max: 12, target_hold_seconds: null, rest_seconds: 90, notes: null, exercises: { id, name, metric_type, primary_muscle: 'Back', form_cues: ['Chest up'], is_isometric: false }, ...o })
+  const pull: any = { id: 'day', title: 'Pull day', day_type: 'lift', scheduled_time: '17:30', target_distance_km: null, run_type: null, notes: null, program_exercises: [ex('lat', 'Lat pulldown', 'weight_reps'), ex('pu', 'Weighted pull-up', 'weighted_bodyweight'), ex('row', 'Seated row', 'weight_reps'), ex('hold', 'Calf raise hold', 'weight_duration', 2, { target_hold_seconds: 40, target_reps_min: null, target_reps_max: null }), ex('push', 'Push-up', 'reps')] }
+  const kind = new URLSearchParams(window.location.search).get('day')
+  const programDay = kind === 'run' ? { ...pull, title: 'Long run', day_type: 'run', target_distance_km: 12, run_type: 'long', scheduled_time: '05:15', program_exercises: [] } : kind === 'rest' ? { ...pull, title: 'Rest', day_type: 'rest', program_exercises: [] } : pull
+  const B = (start: string, end: string, k: string, title: string, o: any = {}): any => ({ start, end, kind: k, title, ...o })
+  const blocks = [B('05:00', '06:30', 'routine', 'Morning routine'), B('09:00', '11:00', 'class', 'Lecture', { detail: 'Room 204' }), B('11:30', '12:30', 'study', 'Signals and systems'), B('13:00', '13:30', 'meal', 'Rajma, rice and salad', { macros: { kcal: 600, protein_g: 31 } }), B('14:00', '15:30', 'class', 'Lab session'), B('17:10', '17:30', 'travel', 'To the gym'), B('17:30', '18:40', 'lift', 'Pull day', { detail: '5 exercises' }), B('19:30', '20:00', 'meal', 'Paneer, two rotis, curd', { macros: { kcal: 620, protein_g: 34 } }), B('21:15', '22:00', 'winddown', 'Wind down'), B('22:00', '05:00', 'sleep', 'Sleep')]
+  let trained = [{ date: day(-1), title: 'Easy run, 5.2 km', minutes: 31, kg: 0, km: 5.2 }, { date: day(-2), title: 'Push', minutes: 55, kg: 5120, km: 0 }, { date: day(-4), title: 'Lower', minutes: 61, kg: 7400, km: 0 }]
+  let focus = [{ date: T, minutes: 50 }, { date: day(-1), minutes: 25 }, { date: day(-3), minutes: 150 }, { date: day(-5), minutes: 75 }]
+  const habits: any[] = ['Gym', '90-min Deep Work Block', 'Book reading', 'Journaling'].map((name, i) => ({ id: `h${i}`, name }))
+  let logs: any[] = [], journal: any = null
+  let owed = 500
+  let rows: any[] = [['Campus canteen', 110, 'new', 'food'], ['XX4417', 55, 'new', null], ['Metro recharge', 200, 'new', 'travel'], ['Music subscription', 179, 'maybe', 'ent'], ['Credit of ₹2,000', 2000, 'unclear', null]]
+    .map(([note, amount, group, categoryId], i) => ({ id: `b${i}`, signalIds: [`b${i}`], at: '', group, why: group === 'unclear' ? 'Sent from an ordinary phone number. Could be a scam' : null, type: 'expense', amount, date: '2026-10-08', accountId: 'k', toAccountId: null, categoryId, merchant: null, note, ref: null, match: group === 'maybe' ? { id: 'x', note: 'Spotify', date: '2026-10-09', amount } : null }))
+  let last: any = null
+
+  const load = async (): Promise<PhoneData> => {
+    await net()
+    const debt: any = { tx: txns.find(t => t.id === 'd1'), direction: 'lent', person: 'Rohan', original: 500, repaid: 500 - owed, outstanding: owed, daysOut: 3, overdue: false }
+    return {
+      name: 'Het', today: T, stale: false,
+      money: { txns: [...txns], cats, wallets, debts: owed ? [debt] : [], review: [...review], lastSms: new Date(Date.now() - 12 * 60_000).toISOString() },
+      plan: { date: T, dayOfWeek: 0, blocks, warnings: [], totals: { kcal: 0, protein_g: 0 } },
+      body: { day: programDay, meals: [...meals], plan, proteinGoal: 135, trained: [...trained] },
+      evening: { habits, logs: [...logs], journal, tasksDone: [{ id: 'k', title: 'Print lab file' } as any], focus: [...focus] },
+      book: { current: { title: 'Atomic Habits', author: 'James Clear', page: 142, pages: 310 } },
+      phone: { ready: true, gapFrom: '2026-09-30T14:00:00Z', devices: [{ id: 'dev', name: 'My phone', last_seen_at: new Date(Date.now() - 12 * 60_000).toISOString(), last_sms_at: new Date(Date.now() - 12 * 60_000).toISOString(), sms_permission: true, app_version: '1.0', created_at: T }] },
+    }
+  }
+  return {
+    load,
+    sort: async (t, c, name) => { await net(); txns = txns.map(x => x.id === t.id ? { ...x, category_id: c, note: name || x.note } : x); review = review.filter(r => r.transaction_id !== t.id) },
+    dismiss: async id => { await net(); review = review.filter(r => r.id !== id) },
+    ate: async item => { await net(); meals = [...meals, { ...item, id: `ate${Date.now()}`, name: item.title, source: 'plan' }] },
+    unate: async id => { await net(); meals = meals.filter(m => m.id !== id) },
+    lastSets: async id => { await wait(80); return id === 'lat' ? [45, 45, 47.5].map((w, i) => ({ weight_kg: w, reps: 10, set_index: i, hold_seconds: null, duration_seconds: null, distance_km: null })) as any : [] },
+    saveWorkout: async d => { await net(); trained = [{ date: T, title: d.title, minutes: 48, kg: 4200, km: 0 }, ...trained] },
+    focusStart: async () => { await net(); return 'sample-session' },
+    focusEnd: async (_, minutes) => { await net(); focus = [...focus, { date: T, minutes }] },
+    focusDrop: async () => { await net() },
+    closeDay: async (_, line, hs) => { await net(); logs = hs.map(h => ({ habit_id: h.id, completed: h.done })); journal = { reflection: line, shutdown_done: true } },
+    repay: async (_, a) => { await net(); owed = Math.max(0, owed - a) },
+    parse: async text => {
+      await net()
+      const out: any[] = []
+      if (/500|lent|gave/i.test(text)) out.push({ module: 'debt', kind: 'lent', person: 'Rohan', amount: 500, walletName: 'Cash', dueDate: null })
+      if (/roti|dal|lunch/i.test(text)) out.push({ module: 'meal', description: 'Two rotis and dal', mealType: 'lunch' })
+      if (/print|task|tomorrow/i.test(text)) out.push({ module: 'task', title: 'Print the lab file', projectName: null, scheduledDate: day(1) })
+      return out.length ? out : [{ module: 'unknown', reason: 'Not sure what this is' }]
+    },
+    apply: async a => { await net(); return a.map(x => ({ ok: true, module: x.module, detail: 'Saved' })) },
+    readMeal: async () => { await wait(700); return { name: 'Thali', items: [['Two rotis', '80 g', 6], ['Dal', '1 bowl', 9], ['Paneer sabzi', '1 bowl', 14]].map(([name, portion, p]: any) => ({ name, portion, kcal: 200, protein_g: p, carbs_g: 30, fat_g: 6 })) } },
+    saveMeal: async (name, meal_type, items) => { await net(); meals = [...meals, { id: `ph${Date.now()}`, name, meal_type, protein_g: items.reduce((s, i) => s + i.protein_g, 0), kcal: 600, source: 'photo' }] },
+    readBill: async () => { await wait(700); return { shop: 'Campus canteen', total: 231, date: T, items: [{ name: 'Masala dosa', qty: 2, price: 160 }, { name: 'Lassi', qty: 1, price: 71 }] } },
+    saveBill: async () => { await net() },
+    ask: async q => { await wait(600); return { headline: '₹1,850', detail: `Spent in Food & Dining, 1 December to 23 December`, unit: '₹', count: 3, rows: [{ date: T, title: 'Paneer and curd', value: 310 }, { date: day(-3), title: 'Campus canteen', value: 320 }, { date: day(-4), title: `Matches “${q.slice(0, 12)}”`, value: 640 }] } },
+    catchUp: async () => { await net(); return { rows: last ? [] : rows, last } },
+    catchUpPreview: async p => p.length ? [{ id: 'a', wallet: 'k', date: '2026-12-06', from: { type: 'income', amount: 2100 }, to: { type: 'income', amount: 2465 } }] : [],
+    catchUpAdd: async p => { await net(); last = { id: 'imp', at: new Date().toISOString(), count: p.length }; return p.length },
+    catchUpUndo: async () => { await net(); last = null; rows = [...rows] },
+    pairCode: async () => 'ABCDEFGH2345',
+    disconnect: async () => { await net() },
+  }
+}

@@ -1,0 +1,214 @@
+'use client'
+// Everything the phone screens read and do, on the same tables as the website.
+// sample.ts offers the same functions on made-up data, for checking screens without signing in.
+import { createClient } from '@/lib/supabase/client'
+import {
+  awardXP, checkAndAwardBadges, createMealWithPhoto, createSession, createTransaction, deleteMeal, discardSession, endSession,
+  dismissSignal, recordRepayment, toggleHabitLog, updateTransaction, upsertJournalEntry,
+} from '@/lib/data'
+import { getActiveProgram, getDayPlan, getLastSetsForExercise, getMealPlanWithOptions, logPlannedMeal, saveSession } from '@/lib/fitness/data'
+import { accountBalance, computeDebtStatuses } from '@/lib/finance'
+import { localYmd } from '@/lib/nutrition'
+import { applyCategory } from '@/lib/autolog/category'
+import { allRows } from './rows'
+import { addDays, type DayMinutes, type Trained } from './compute'
+import type { AskAnswer } from './ask'
+import type { BackfillRow, ImportPlan } from './backfill'
+import type { CaptureAction } from '@/lib/ai/intent'
+import type { ApplyResult } from '@/lib/capture/apply'
+import type {
+  DayPlan, DebtStatus, FinanceAccount, FinanceCategory, Habit, HabitLog, InboundSignal, JournalEntry, Meal, MealDraftItem, MealPlanItem,
+  MealType, ProgramDay, SessionDraft, Task, Transaction, WorkoutSet,
+} from '@/lib/types'
+
+export type Wallet = FinanceAccount & { balance: number }
+export type PhoneDevice = { id: string; name: string; last_seen_at: string; last_sms_at: string | null; sms_permission: boolean; app_version: string | null; created_at: string }
+export type MoneyData = { txns: Transaction[]; cats: FinanceCategory[]; wallets: Wallet[]; debts: DebtStatus[]; review: InboundSignal[]; lastSms: string | null }
+export type BodyData = { day: ProgramDay | null; meals: Meal[]; plan: MealPlanItem[]; proteinGoal: number; trained: Trained[] }
+export type EveningData = { habits: Habit[]; logs: HabitLog[]; journal: JournalEntry | null; tasksDone: Task[]; focus: DayMinutes[] }
+export type BookData = { title: string; author: string; page: number; pages: number | null } | null
+export type DeviceData = { ready: boolean; devices: PhoneDevice[]; gapFrom: string | null }
+
+// Each part loads on its own. One that fails is null, so the others still show.
+export type PhoneData = {
+  name: string; today: string; stale: boolean
+  money: MoneyData | null; plan: DayPlan | null; body: BodyData | null; evening: EveningData | null
+  book: { current: BookData } | null; phone: DeviceData | null
+}
+export type Bill = { shop: string | null; total: number; date: string | null; items: { name: string; qty: number; price: number | null }[] }
+export type CatchUp = { rows: BackfillRow[]; last: { id: string; at: string; count: number } | null }
+
+export interface PhoneApi {
+  load(today: string): Promise<PhoneData>
+  sort(tx: Transaction, categoryId: string, name?: string): Promise<void>
+  dismiss(signalId: string): Promise<void>
+  ate(item: MealPlanItem, date: string): Promise<void>
+  unate(mealId: string): Promise<void>
+  lastSets(exerciseId: string): Promise<WorkoutSet[]>
+  saveWorkout(draft: SessionDraft): Promise<void>
+  focusStart(): Promise<string>
+  focusEnd(id: string, minutes: number, intensity: number, label: string): Promise<void>
+  focusDrop(id: string): Promise<void>
+  closeDay(date: string, line: string, habits: { id: string; done: boolean; was: boolean }[], first: boolean): Promise<void>
+  repay(debt: DebtStatus, amount: number, walletId: string): Promise<void>
+  parse(text: string): Promise<CaptureAction[]>
+  apply(actions: CaptureAction[]): Promise<ApplyResult[]>
+  readMeal(imageBase64: string): Promise<{ name: string; items: MealDraftItem[] }>
+  saveMeal(name: string, type: MealType, items: MealDraftItem[], photo: Blob): Promise<void>
+  readBill(imageBase64: string): Promise<Bill>
+  saveBill(bill: Bill, categoryId: string, walletId: string, match: Transaction | null): Promise<void>
+  ask(question: string): Promise<AskAnswer>
+  catchUp(): Promise<CatchUp>
+  catchUpPreview(picks: { id: string; categoryId: string | null }[]): Promise<ImportPlan['adjustments']>
+  catchUpAdd(picks: { id: string; categoryId: string | null }[]): Promise<number>
+  catchUpUndo(importId: string): Promise<void>
+  pairCode(name: string): Promise<string>
+  disconnect(deviceId: string): Promise<void>
+}
+
+// No answer from the network, as opposed to an answer that says no.
+export const isOffline = (e: unknown) => (typeof navigator !== 'undefined' && !navigator.onLine) || e instanceof TypeError
+
+async function call<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+  const res = await fetch(path, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' })
+  const data = await res.json().catch(() => ({}))
+  if (res.status === 401) { window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`; throw new Error('Signing you in again') }
+  if (!res.ok) throw new Error(data?.error || data?.message || 'That did not work. Try again.')
+  return data as T
+}
+
+export function liveApi(userId: string): PhoneApi {
+  const db = createClient()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const ok = <T>(r: { data: any; error: any }): T => { if (r.error) throw r.error; return r.data as T }
+
+  async function money(): Promise<MoneyData> {
+    const [txns, cats, accounts, review, last] = await Promise.all([
+      allRows<Transaction>((a, b) => db.from('transactions').select('*').eq('user_id', userId).order('txn_date', { ascending: false }).order('id').range(a, b)),
+      db.from('finance_categories').select('*').eq('user_id', userId).order('sort_order').then(r => ok<FinanceCategory[]>(r)),
+      db.from('finance_accounts').select('*').eq('user_id', userId).eq('is_active', true).order('sort_order').then(r => ok<FinanceAccount[]>(r)),
+      db.from('inbound_signals').select('*').eq('user_id', userId).eq('status', 'needs_review').order('received_at', { ascending: false }).limit(50).then(r => ok<InboundSignal[]>(r)),
+      db.from('inbound_signals').select('received_at').eq('user_id', userId).eq('kind', 'sms').order('received_at', { ascending: false }).limit(1).then(r => ok<{ received_at: string }[]>(r)),
+    ])
+    return { txns, cats, review, wallets: accounts.map(a => ({ ...a, balance: accountBalance(a, txns) })), debts: computeDebtStatuses(txns), lastSms: last[0]?.received_at ?? null }
+  }
+
+  async function body(today: string): Promise<BodyData> {
+    const dow = (new Date(`${today}T12:00:00`).getDay() + 6) % 7
+    const since = new Date(`${addDays(today, -14)}T00:00:00`).toISOString()
+    const [program, meals, plan, target, workouts, runs] = await Promise.all([
+      getActiveProgram(userId),
+      db.from('meals').select('*').eq('user_id', userId).eq('meal_date', today).order('eaten_at').then(r => ok<Meal[]>(r)),
+      getMealPlanWithOptions(userId),
+      db.from('nutrition_targets').select('protein_g').eq('user_id', userId).maybeSingle().then(r => ok<{ protein_g: number } | null>(r)),
+      db.from('workouts').select('title,started_at,duration_seconds,workout_sets(weight_kg,reps,is_warmup)').eq('user_id', userId).gte('started_at', since)
+        .then(r => ok<{ title: string; started_at: string; duration_seconds: number | null; workout_sets: { weight_kg: number | null; reps: number | null; is_warmup: boolean }[] }[]>(r)),
+      db.from('runs').select('*').eq('user_id', userId).gte('started_at', since).then(r => ok<{ name: string | null; started_at: string; distance_m: number; moving_time_s: number }[]>(r)),
+    ])
+    return {
+      day: program?.program_days?.find(d => d.day_of_week === dow) ?? null, meals,
+      plan: plan.filter(p => p.day_of_week === dow).sort((a, b) => a.slot_time.localeCompare(b.slot_time)),
+      proteinGoal: Math.round(Number(target?.protein_g ?? 0)),
+      trained: [
+        ...workouts.map(w => ({
+          date: localYmd(new Date(w.started_at)), title: w.title, minutes: Math.round((w.duration_seconds ?? 0) / 60), km: 0,
+          kg: w.workout_sets.filter(s => !s.is_warmup).reduce((n, s) => n + (Number(s.weight_kg) || 0) * (s.reps || 0), 0),
+        })),
+        ...runs.map(r => ({ date: localYmd(new Date(r.started_at)), title: `${r.name || 'Run'}, ${(Number(r.distance_m) / 1000).toFixed(1)} km`, minutes: Math.round((r.moving_time_s || 0) / 60), kg: 0, km: Number(r.distance_m) / 1000 })),
+      ],
+    }
+  }
+
+  async function evening(today: string): Promise<EveningData> {
+    const start = new Date(`${today}T00:00:00`).toISOString()
+    const since = new Date(`${addDays(today, -14)}T00:00:00`).toISOString()
+    const [habits, logs, journal, tasksDone, sessions] = await Promise.all([
+      db.from('habits').select('*').eq('user_id', userId).eq('is_active', true).order('sort_order').then(r => ok<Habit[]>(r)),
+      db.from('habit_logs').select('*').eq('user_id', userId).eq('log_date', today).then(r => ok<HabitLog[]>(r)),
+      db.from('journal_entries').select('*').eq('user_id', userId).eq('entry_date', today).limit(1).then(r => ok<JournalEntry[]>(r)),
+      db.from('tasks').select('*').eq('user_id', userId).eq('status', 'done').gte('completed_at', start).then(r => ok<Task[]>(r)),
+      db.from('deep_work_sessions').select('started_at,duration_minutes').eq('user_id', userId).gte('started_at', since).then(r => ok<{ started_at: string; duration_minutes: number | null }[]>(r)),
+    ])
+    return { habits, logs, journal: journal[0] ?? null, tasksDone, focus: sessions.filter(s => s.duration_minutes).map(s => ({ date: localYmd(new Date(s.started_at)), minutes: s.duration_minutes! })) }
+  }
+
+  async function book(): Promise<{ current: BookData }> {
+    const b = ok<{ title: string; current_page: number; page_count: number | null; book_authors: { authors: { name: string } | null }[] }[]>(
+      await db.from('books').select('title,current_page,page_count,book_authors(authors(name))').eq('user_id', userId).eq('status', 'reading').order('updated_at', { ascending: false }).limit(1))[0]
+    return { current: b ? { title: b.title, page: b.current_page ?? 0, pages: b.page_count, author: b.book_authors.map(a => a.authors?.name).filter(Boolean).join(', ') } : null }
+  }
+
+  async function phone(): Promise<DeviceData> {
+    const d = await call<{ ready: boolean; devices: PhoneDevice[] }>('/api/phone/devices')
+    let gapFrom: string | null = null
+    if (d.devices.length) {
+      const first = d.devices.map(x => x.created_at).sort()[0]
+      const r = await db.from('inbound_signals').select('received_at').eq('user_id', userId).eq('kind', 'sms').neq('status', 'backfill').lt('received_at', first).order('received_at', { ascending: false }).limit(1)
+      gapFrom = r.data?.[0]?.received_at ?? null
+    }
+    return { ...d, gapFrom }
+  }
+
+  return {
+    async load(today) {
+      const part = <T>(p: Promise<T>) => p.catch(e => { console.error('phone: a part did not load', e); return null })
+      const [m, plan, b, e, bk, ph, prof] = await Promise.all([
+        part(money()), part(getDayPlan(userId, today)), part(body(today)), part(evening(today)), part(book()), part(phone()),
+        part(Promise.resolve(db.from('profiles').select('display_name,username').eq('id', userId).single()).then(r => ok<{ display_name: string | null; username: string }>(r))),
+      ])
+      const name = String(prof?.display_name || '').trim().split(/\s+/)[0] ?? ''
+      return { name, today, stale: false, money: m, plan, body: b, evening: e, book: bk, phone: ph }
+    },
+    sort: (tx, categoryId, name) => applyCategory(db, userId, tx, categoryId, name || null),
+    dismiss: dismissSignal,
+    ate: (item, date) => logPlannedMeal(userId, item, date),
+    unate: deleteMeal,
+    lastSets: async id => (await getLastSetsForExercise(userId, id))?.sets.filter(s => !s.is_warmup) ?? [],
+    saveWorkout: async draft => { await saveSession(userId, draft) },
+    focusStart: async () => {
+      const now = new Date()
+      return (await createSession({ user_id: userId, started_at: now.toISOString(), session_date: localYmd(now) })).id
+    },
+    focusEnd: async (id, minutes, intensity, label) => {
+      await endSession(id, { ended_at: new Date().toISOString(), duration_minutes: minutes, intensity_score: intensity, notes: JSON.stringify({ notes: label, distractions: [] }) })
+      // Points and badges are a bonus. The session is already saved if they fail.
+      try { await awardXP(userId, 'session_complete', { duration: minutes, intensity }, Math.max(5, Math.round(minutes / 60 * 10))); await checkAndAwardBadges(userId) } catch (e) { console.error(e) }
+    },
+    focusDrop: discardSession,
+    closeDay: async (date, line, habits, first) => {
+      for (const h of habits.filter(h => h.done !== h.was)) {
+        await toggleHabitLog(userId, h.id, date, h.done)
+        if (h.done) await awardXP(userId, 'habit_complete', { habitId: h.id }).catch(console.error)
+      }
+      await upsertJournalEntry({
+        user_id: userId, entry_date: date, reflection: line, shutdown_done: true,
+        ...(habits.length ? { habit_pct: Math.round(habits.filter(h => h.done).length / habits.length * 100) } : {}),
+      })
+      if (first) await awardXP(userId, 'shutdown_ritual', { entryDate: date }).catch(console.error)
+    },
+    repay: async (debt, amount, walletId) => { await recordRepayment(userId, debt, amount, walletId) },
+    parse: async text => (await call<{ actions: CaptureAction[] }>('/api/phone/capture', 'POST', { text })).actions,
+    apply: async actions => (await call<{ results: ApplyResult[] }>('/api/phone/capture', 'POST', { actions })).results,
+    readMeal: async imageBase64 => {
+      const r = await call<{ meal_name: string; items: MealDraftItem[] }>('/api/nutrition/analyze', 'POST', { imageBase64, mimeType: 'image/jpeg' })
+      return { name: r.meal_name, items: r.items }
+    },
+    saveMeal: async (name, type, items, photo) => { await createMealWithPhoto(userId, { meal_date: localYmd(), meal_type: type, name, source: 'photo' }, items, photo) },
+    readBill: imageBase64 => call<Bill>('/api/phone/bill', 'POST', { imageBase64 }),
+    saveBill: async (bill, categoryId, walletId, match) => {
+      const details = { platform: bill.shop ?? undefined, items: bill.items }
+      if (match) return updateTransaction(match.id, { details, ...(bill.shop ? { note: bill.shop } : {}) })
+      await createTransaction({
+        user_id: userId, type: 'expense', amount: bill.total, category_id: categoryId, account_id: walletId, to_account_id: null, goal_id: null,
+        scope: 'self', txn_date: bill.date ?? localYmd(), note: bill.shop, recurring_id: null, source: 'manual', details,
+      })
+    },
+    ask: question => call<AskAnswer>('/api/phone/ask', 'POST', { question }),
+    catchUp: () => call<CatchUp>('/api/phone/backfill'),
+    catchUpPreview: async picks => (await call<{ adjustments: ImportPlan['adjustments'] }>('/api/phone/backfill', 'POST', { picks, dryRun: true })).adjustments,
+    catchUpAdd: async picks => (await call<{ count: number }>('/api/phone/backfill', 'POST', { picks })).count,
+    catchUpUndo: async id => { await call(`/api/phone/backfill?id=${encodeURIComponent(id)}`, 'DELETE') },
+    pairCode: async name => (await call<{ code: string }>('/api/phone/devices', 'POST', { name })).code,
+    disconnect: async id => { await call(`/api/phone/devices?id=${encodeURIComponent(id)}`, 'DELETE') },
+  }
+}

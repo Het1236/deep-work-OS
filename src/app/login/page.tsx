@@ -4,6 +4,8 @@ import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { NEXT_COOKIE, safeNext } from '@/lib/phone/next'
+import { isNative, send } from '@/lib/phone/native'
 import { Zap, Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react'
 
 export default function LoginPage() {
@@ -29,19 +31,26 @@ export default function LoginPage() {
       setError(error.message)
       setLoading(false)
     } else {
-      router.push('/')
+      router.push(safeNext(new URLSearchParams(window.location.search).get('next')))
       router.refresh()
     }
   }
 
   async function handleGoogleLogin() {
-    const { error } = await supabase.auth.signInWithOAuth({
+    // Same callback address for everyone; the page to return to travels in a short-lived cookie.
+    const next = safeNext(new URLSearchParams(window.location.search).get('next'))
+    if (next !== '/') document.cookie = `${NEXT_COOKIE}=${encodeURIComponent(next)}; path=/; max-age=600; samesite=lax`
+    const native = isNative()
+    const { data, error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
         redirectTo: `${window.location.origin}/auth/callback`,
+        skipBrowserRedirect: native,
       },
     })
     if (error) setError(error.message)
+    // Google refuses to sign in inside an app's own window, so the phone app opens the browser for it.
+    else if (native && data.url) send('google', { url: data.url })
   }
 
   return (

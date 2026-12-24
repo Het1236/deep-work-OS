@@ -5,6 +5,7 @@ export function txButtons(txId: string, extra: InlineButton[][] = []): InlineBut
 }
 
 // A Telegram outage must never fail an ingest.
-export async function notify(chatId: string, text: string, buttons?: InlineButton[][]) {
+export async function notify(chatId: string | null, text: string, buttons?: InlineButton[][]) {
+  if (!chatId) return
   try { await sendMessage(chatId, text, buttons) } catch (e) { console.error('autolog notify failed', e) }
 }

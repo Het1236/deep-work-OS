@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isIngestAuthorized, resolveIngestUser } from '@/lib/autolog/auth'
 import { ingestEmails, type EmailIn } from '@/lib/autolog/email'
+import { checkPhones, markEmailSeen } from '@/lib/phone/devices'
 
 // Apps Script posts { messages: [...] } every 10 min; an empty batch still runs the pending sweep.
 export const maxDuration = 60
@@ -21,6 +22,8 @@ export async function POST(request: Request) {
   const admin = createAdminClient()
   const owner = await resolveIngestUser(admin)
   if (!owner) return NextResponse.json({ ok: false, error: 'no Telegram-linked user' }, { status: 500 })
+  await markEmailSeen(admin, owner.userId, owner.chatId)
+  await checkPhones(admin, owner.userId, owner.chatId)
   try {
     await ingestEmails(admin, owner.userId, owner.chatId, messages)
     return NextResponse.json({ ok: true, received: messages.length })

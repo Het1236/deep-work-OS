@@ -4,7 +4,7 @@ import type { ParsedSms } from './parse'
 
 export type WalletLite = { id: string; name: string; type: string; account_last4?: string | null }
 export type CategoryLite = { id: string; name: string; kind: 'income' | 'expense' }
-export type RuleLite = { match: string; category_id: string }
+export type RuleLite = { match: string; category_id: string; label?: string | null }
 export type OpenLent = { txId: string; person: string; outstanding: number }
 export type ClassifyCtx = { wallets: WalletLite[]; categories: CategoryLite[]; rules: RuleLite[]; openLent: OpenLent[] }
 
@@ -29,7 +29,10 @@ export function walletFor(wallets: WalletLite[], last4: string | null): WalletLi
 
 // "Spotify India LL" → "spotify india". The first two words are stable across a merchant's SMS.
 export function normalizeMerchant(s: string | null): string | null {
-  if (!s || /^a\/c\b/i.test(s.trim())) return null
+  if (!s) return null
+  // Kalupur names only an account ending: "a/c XX0051" → "xx0051".
+  const acct = s.trim().match(/^a\/c\b\s*(x+\d{3,4})?/i)
+  if (acct) return acct[1]?.toLowerCase() ?? null
   const words = s.toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean)
   return words.length ? words.slice(0, 2).join(' ') : null
 }
@@ -73,7 +76,7 @@ export function classify(p: ParsedSms, body: string, ctx: ClassifyCtx): Decision
 
   const rule = matchRule(text, ctx.rules)
   const ruleCat = rule && ctx.categories.find(c => c.id === rule.category_id && c.kind === kind)
-  if (ruleCat) return { ...base, categoryId: ruleCat.id }
+  if (ruleCat) return { ...base, categoryId: ruleCat.id, note: rule.label ? `${rule.label} (${base.note.replace(/^a\/c\s*/i, '')})` : base.note }
 
   if (p.direction === 'credit') {
     if (p.bank === 'KCCBL' && p.amount === 4000 && /UNIV|AHMEDABAD/i.test(body)) {

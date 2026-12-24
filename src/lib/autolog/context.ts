@@ -15,7 +15,7 @@ export async function loadLedgerContext(admin: Admin, userId: string): Promise<L
   const [w, c, r, t] = await Promise.all([
     admin.from('finance_accounts').select('*').eq('user_id', userId).eq('is_active', true).order('sort_order'),
     admin.from('finance_categories').select('id,name,kind,sort_order').eq('user_id', userId).eq('is_archived', false).order('sort_order'),
-    admin.from('merchant_rules').select('match,category_id').eq('user_id', userId),
+    admin.from('merchant_rules').select('*').eq('user_id', userId),
     admin.from('transactions').select('*').eq('user_id', userId),
   ])
   const txns = (t.data || []) as Transaction[]

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendMessage, escapeHtml } from '@/lib/telegram/api'
+import { checkEmail, checkPhones } from '@/lib/phone/devices'
 
 // Hourly cron (see vercel.json). For each user, checks their local time against
 // notification_settings and pushes the relevant GTD reminder via Telegram.
@@ -177,6 +178,8 @@ async function run(): Promise<{ processed: number }> {
   for (const s of rows) {
     const chatId = chatById.get(s.user_id as string)
     if (!chatId) continue // not linked to Telegram → nothing to send
+    await checkPhones(admin, s.user_id as string, chatId)
+    await checkEmail(admin, s.user_id as string, chatId)
     try { await processUser(admin, s, chatId, now); processed++ } catch (e) { console.error('reminder failed', s.user_id, e) }
   }
   return { processed }

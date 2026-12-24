@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_ground"
+    android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="20dp" android:paddingEnd="10dp">
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/left" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="@color/mint" android:textSize="22sp" android:textStyle="bold" />
+        <TextView android:id="@+id/next" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textColor="#eef5f1" android:textSize="14sp" />
+    </LinearLayout>
+    <TextView android:id="@+id/plus" android:layout_width="52dp" android:layout_height="52dp" android:background="@drawable/widget_plus" android:contentDescription="Tell Life OS something" android:gravity="center" android:text="+" android:textColor="@color/ground" android:textSize="28sp" />
+</LinearLayout>

@@ -8,18 +8,28 @@ import { aiParseSms } from './ai'
 import { loadLedgerContext } from './context'
 import { notify, txButtons } from './notify'
 import { sweepPendingEmails } from './email'
+import { isOrdinaryNumber } from '@/lib/phone/sms'
+import { adjustedSince } from '@/lib/phone/backfill'
 
-export type IngestResult = { status: SignalStatus; transactionId?: string }
+export type LoggedPayment = { txId: string; title: string; amount: number; income: boolean; category: string; review: boolean }
+export type IngestResult = { status: SignalStatus; transactionId?: string; logged?: LoggedPayment }
+// From our own app: a repeat-proof ID, the time the SMS was sent, and whether it is an old message.
+export type PhoneSms = { id: string; at: string; backfill?: boolean }
 
-export async function ingestSms(admin: Admin, userId: string, chatId: string, sender: string, body: string): Promise<IngestResult> {
+export async function ingestSms(admin: Admin, userId: string, chatId: string | null, sender: string, body: string, phone?: PhoneSms): Promise<IngestResult> {
   // Store raw first: whatever happens next, the message is never lost.
   const { data: sig, error } = await admin.from('inbound_signals')
-    .insert({ user_id: userId, kind: 'sms', sender, body, status: 'needs_review' }).select('id').single()
+    .insert({
+      user_id: userId, kind: 'sms', sender, body, status: phone?.backfill ? 'backfill' : 'needs_review',
+      ...(phone ? { external_id: phone.id, received_at: phone.at } : {}),
+    }).select('id').single()
+  if (phone && error?.code === '23505') return { status: 'duplicate' }  // already stored earlier
   if (error || !sig) throw error || new Error('signal insert failed')
+  if (phone?.backfill) return { status: 'backfill' }  // waits quietly for the catch-up screen
   const setSig = async (patch: Record<string, unknown>) => { await admin.from('inbound_signals').update(patch).eq('id', sig.id) }
 
   try {
-    return await processSms(admin, userId, chatId, body, setSig)
+    return await processSms(admin, userId, chatId, sender, body, setSig, phone?.at ?? new Date().toISOString())
   } catch (e) {
     console.error('ingestSms failed', e)
     await setSig({ status: 'needs_review', error: String(e) })
@@ -29,8 +39,8 @@ export async function ingestSms(admin: Admin, userId: string, chatId: string, se
 }
 
 async function processSms(
-  admin: Admin, userId: string, chatId: string, body: string,
-  setSig: (patch: Record<string, unknown>) => Promise<void>,
+  admin: Admin, userId: string, chatId: string | null, sender: string, body: string,
+  setSig: (patch: Record<string, unknown>) => Promise<void>, at: string,
 ): Promise<IngestResult> {
   const bank = detectBank(body)
   if (!bank || isNoise(body)) { await setSig({ status: 'ignored' }); return { status: 'ignored' } }
@@ -47,8 +57,21 @@ async function processSms(
     if (dup) { await setSig({ status: 'duplicate', transaction_id: dup.id }); return { status: 'duplicate', transactionId: dup.id } }
   }
 
+  if (isOrdinaryNumber(sender)) {
+    await setSig({ error: 'Bank text from an ordinary phone number. Could be a scam.' })
+    await notify(chatId, `⚠️ A message says ${formatINR(parsed.amount, true)} was ${parsed.direction === 'credit' ? 'credited' : 'debited'}, but it came from an ordinary phone number (${escapeHtml(sender)}). Not added. Check your bank before trusting it.`)
+    return { status: 'needs_review' }
+  }
+
   const ctx = await loadLedgerContext(admin, userId)
   const wallet = walletFor(ctx.wallets, parsed.last4)
+
+  // Arrived late, after the balance was corrected by hand: the correction already includes it.
+  if (wallet && adjustedSince(wallet.id, at, ctx.txns)) {
+    await setSig({ status: 'backfill' })
+    await notify(chatId, `🕰 A late message for ${formatINR(parsed.amount, true)} arrived after you corrected the ${escapeHtml(wallet.name)} balance. It is waiting in Catch up.`)
+    return { status: 'backfill' }
+  }
 
   // Self-transfer: the opposite leg of the same amount on my other bank within 15 min.
   if (wallet) {
@@ -58,7 +81,8 @@ async function processSms(
         .eq('user_id', userId).eq('source', 'sms').eq('amount', parsed.amount)
         .eq('type', parsed.direction === 'credit' ? 'expense' : 'income')
         .in('account_id', others)
-        .gte('created_at', new Date(Date.now() - 15 * 60_000).toISOString())
+        .gte('created_at', new Date(Date.parse(at) - 15 * 60_000).toISOString())
+        .lte('created_at', new Date(Date.parse(at) + 15 * 60_000).toISOString())
         .order('created_at', { ascending: false }).limit(1)
       const leg = legs?.[0] as Transaction | undefined
       if (leg) {
@@ -89,6 +113,7 @@ async function processSms(
     account_id: d.accountId, to_account_id: d.toAccountId, goal_id: null, scope: 'self',
     txn_date: parsed.date, note: d.note, recurring_id: null,
     source: 'sms', merchant: d.merchant, bank_ref: parsed.ref, details: null,
+    created_at: at,  // the SMS time, so transfers and order emails still match when it arrives late
   }).select('*').single()
   if (txErr) {
     if (txErr.code === '23505') { await setSig({ status: 'duplicate' }); return { status: 'duplicate' } }
@@ -122,5 +147,8 @@ async function processSms(
   await notify(chatId, text, d.type === 'transfer' ? [[{ text: '↩️ Undo', callback_data: `u:tx:${tx.id}` }]] : txButtons(tx.id, extra))
 
   await sweepPendingEmails(admin, userId, chatId)
-  return { status, transactionId: tx.id }
+  return {
+    status, transactionId: tx.id,
+    logged: { txId: tx.id, title: d.note, amount: parsed.amount, income: d.type === 'income', category: catName, review: d.needsReview },
+  }
 }

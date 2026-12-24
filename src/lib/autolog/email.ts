@@ -16,7 +16,7 @@ const istDate = (ms: number) => new Date(ms).toLocaleDateString('en-CA', { timeZ
 const itemsLine = (o: ParsedOrder) =>
   o.items.length ? o.items.slice(0, 4).map(i => `${i.name}${i.qty > 1 ? ` ×${i.qty}` : ''}`).join(', ') + (o.items.length > 4 ? '…' : '') : ''
 
-export async function ingestEmails(admin: Admin, userId: string, chatId: string, messages: EmailIn[]): Promise<void> {
+export async function ingestEmails(admin: Admin, userId: string, chatId: string | null, messages: EmailIn[]): Promise<void> {
   for (const m of messages) {
     const { data: sig, error } = await admin.from('inbound_signals').insert({
       user_id: userId, kind: 'email', external_id: m.id, sender: m.from, subject: m.subject,
@@ -43,7 +43,7 @@ export async function ingestEmails(admin: Admin, userId: string, chatId: string,
 }
 
 // Pending order emails either enrich a matching SMS expense, or after 2h become their own expense.
-export async function sweepPendingEmails(admin: Admin, userId: string, chatId: string): Promise<void> {
+export async function sweepPendingEmails(admin: Admin, userId: string, chatId: string | null): Promise<void> {
   const { data: pending } = await admin.from('inbound_signals').select('id,received_at,parsed')
     .eq('user_id', userId).eq('status', 'pending_match').order('received_at')
   if (!pending?.length) return

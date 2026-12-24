@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { safeNext } from '@/lib/phone/next'
 
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -45,7 +46,10 @@ export async function proxy(request: NextRequest) {
     !request.nextUrl.pathname.startsWith('/auth')
   ) {
     const url = request.nextUrl.clone()
+    // The phone app comes back to where it was after signing in.
+    const back = /^\/m(\/|$)/.test(url.pathname) ? `?next=${encodeURIComponent(url.pathname + url.search)}` : ''
     url.pathname = '/login'
+    url.search = back
     return NextResponse.redirect(url)
   }
 
@@ -55,9 +59,7 @@ export async function proxy(request: NextRequest) {
     (request.nextUrl.pathname.startsWith('/login') ||
       request.nextUrl.pathname.startsWith('/signup'))
   ) {
-    const url = request.nextUrl.clone()
-    url.pathname = '/'
-    return NextResponse.redirect(url)
+    return NextResponse.redirect(new URL(safeNext(request.nextUrl.searchParams.get('next')), request.url))
   }
 
   return supabaseResponse

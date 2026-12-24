@@ -5,6 +5,7 @@ import { formatINR, computeDebtStatuses } from '@/lib/finance'
 import { loadLedgerContext } from './context'
 import { firstNameMatch } from './classify'
 import { txButtons } from './notify'
+import { applyCategory } from './category'
 
 type Callback = { id: string; data?: string; message?: { message_id: number; text?: string; chat: { id: number } } }
 
@@ -42,11 +43,7 @@ export async function handleAutologCallback(admin: Admin, cb: Callback): Promise
     }
     const cat = cats[Number(arg)]
     if (!cat) { await answerCallbackQuery(cb.id, 'Unknown category'); return true }
-    await admin.from('transactions').update({ category_id: cat.id }).eq('id', txId)
-    if (tx.merchant) {
-      await admin.from('merchant_rules').upsert({ user_id: profile.id, match: tx.merchant, category_id: cat.id }, { onConflict: 'user_id,match' })
-    }
-    await markLogged(admin, txId)
+    await applyCategory(admin, profile.id, tx, cat.id)
     await editMessageText(chatId, msgId, `${prevText}\n✅ Category → <b>${escapeHtml(cat.name)}</b>${tx.merchant ? ` · I'll remember "${escapeHtml(tx.merchant)}"` : ''}`, txButtons(txId))
     await answerCallbackQuery(cb.id, 'Saved')
     return true

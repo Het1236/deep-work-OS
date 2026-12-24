@@ -6,6 +6,7 @@ import { useUser } from '@/components/UserContext'
 import { getProfile, updateProfile, getNotificationSettings, updateNotificationSettings } from '@/lib/data'
 import type { Profile, NotificationSettings } from '@/lib/types'
 import TelegramConnect from './TelegramConnect'
+import PhoneCapture from './PhoneCapture'
 
 export default function SettingsPage() {
   const { userId } = useUser()
@@ -179,6 +180,9 @@ export default function SettingsPage() {
 
         {/* Telegram Capture */}
         <TelegramConnect />
+
+        {/* Phone app */}
+        <PhoneCapture />
       </div>
 
       <style jsx>{`

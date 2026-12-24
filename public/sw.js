@@ -19,6 +19,8 @@ self.addEventListener('fetch', (event) => {
   const { request } = event
   if (request.method !== 'GET') return
   const url = new URL(request.url)
+  // The phone screens say "no internet" themselves; the cached home page would be the wrong page.
+  if (url.pathname === '/m') return
   if (url.pathname.startsWith('/api') || url.pathname.startsWith('/auth')) return
 
   if (request.mode === 'navigate') {
