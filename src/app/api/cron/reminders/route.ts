@@ -2,9 +2,15 @@ import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendMessage, escapeHtml } from '@/lib/telegram/api'
 import { checkEmail, checkPhones } from '@/lib/phone/devices'
+import { addDays, ADJUSTMENT } from '@/lib/phone/compute'
+import { eveningText } from '@/lib/phone/evening'
+import { stravaConfigured, StravaRefused } from '@/lib/fitness/strava'
+import { pullStreams, syncStrava } from '@/lib/fitness/sync'
 
-// Hourly cron (see vercel.json). For each user, checks their local time against
-// notification_settings and pushes the relevant GTD reminder via Telegram.
+export const maxDuration = 60
+
+// Runs each morning (from 8:30) and each evening (from 20:30) in India, see vercel.json.
+// First brings in Strava, then sends whichever Telegram reminders are due.
 // Guarded by CRON_SECRET (Vercel sends `Authorization: Bearer <CRON_SECRET>`).
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -94,14 +100,15 @@ async function processUser(admin: Admin, s: Record<string, unknown>, chatId: str
   const tz = (s.timezone as string) || 'Asia/Kolkata'
   const { hour, dow, ymd } = localTime(tz, now)
 
-  const morningHour = (s.morning_hour as number) ?? 8
   const anyMorning = !!(s.morning_agenda || s.inbox_nudge || s.waiting_followup)
-  // Fire the morning batch at or after the configured hour, once per local day.
-  const doMorning = anyMorning && hour >= morningHour && s.last_morning_sent !== ymd
+  const doMorning = anyMorning && hour >= 6 && hour < 15 && s.last_morning_sent !== ymd
 
   const weeklyDow = (s.weekly_review_dow as number) ?? 0
   const weeklyHour = (s.weekly_review_hour as number) ?? 19
   const doWeekly = !!s.weekly_review && dow === weeklyDow && hour >= weeklyHour && s.last_weekly_sent !== ymd
+
+  // Off until the column exists, because without last_evening_sent it could repeat.
+  if (s.evening_checkin === true && hour >= 19 && s.last_evening_sent !== ymd) await sendEvening(admin, s.user_id as string, chatId, ymd)
 
   if (!doMorning && !doWeekly) return
 
@@ -122,9 +129,12 @@ async function processUser(admin: Admin, s: Record<string, unknown>, chatId: str
         .in('type', ['lend', 'borrow', 'repayment'])
       const debtLines = buildDebtLines((debtData || []) as DebtRow[], ymd)
       const agenda = buildAgenda(tasks, ymd)
-      if (agenda || debtLines.length) {
+      const { data: last } = await admin.from('journal_entries').select('next_day_start').eq('user_id', s.user_id).eq('entry_type', 'daily').eq('entry_date', addDays(ymd, -1)).maybeSingle()
+      const start = String(last?.next_day_start ?? '').trim()
+      if (agenda || debtLines.length || start) {
         const parts: string[] = []
         parts.push(agenda ?? '☀️ <b>Good morning</b>')
+        if (start) parts.push('', `🎯 You said you would start with: <b>${escapeHtml(start)}</b>`)
         if (debtLines.length) parts.push('', '💸 <b>Udhaar</b>', ...debtLines)
         await sendMessage(chatId, parts.join('\n'))
       }
@@ -157,6 +167,51 @@ async function processUser(admin: Admin, s: Record<string, unknown>, chatId: str
       '🧭 <b>Weekly Review time</b>\nGet Clear → Get Current → Get Creative.\n\nProcess your inbox to zero, review next actions, waiting-fors, and projects, then revisit Someday/Maybe.\n\n👉 ' + APP_URL + '/gtd/review')
     await admin.from('notification_settings').update({ last_weekly_sent: ymd }).eq('user_id', s.user_id)
   }
+}
+
+async function sendEvening(admin: Admin, userId: string, chatId: string, ymd: string) {
+  const from = new Date(`${ymd}T00:00:00+05:30`).toISOString()
+  const all = await Promise.all([
+    admin.from('journal_entries').select('shutdown_done').eq('user_id', userId).eq('entry_type', 'daily').eq('entry_date', ymd).maybeSingle(),
+    admin.from('transactions').select('amount,note').eq('user_id', userId).eq('type', 'expense').eq('txn_date', ymd),
+    admin.from('workouts').select('title').eq('user_id', userId).eq('is_synthetic', false).gte('started_at', from),
+    admin.from('runs').select('distance_m').eq('user_id', userId).eq('is_synthetic', false).gte('started_at', from),
+    admin.from('habits').select('id').eq('user_id', userId).eq('is_active', true),
+    admin.from('habit_logs').select('habit_id').eq('user_id', userId).eq('log_date', ymd).eq('completed', true),
+  ])
+  for (const r of all) if (r.error) throw r.error
+  const [journal, spent, lifts, runs, habits, logs] = all.map(r => r.data)
+  if (journal?.shutdown_done) return
+  const active = new Set((habits as { id: string }[]).map(h => h.id))
+  await sendMessage(chatId, eveningText({
+    payments: (spent as { amount: number; note: string | null }[]).filter(t => t.note !== ADJUSTMENT).map(t => Number(t.amount)),
+    trained: [...(lifts as { title: string }[]).map(w => escapeHtml(w.title)), ...(runs as { distance_m: number }[]).map(r => `${(Number(r.distance_m) / 1000).toFixed(1)} km run`)],
+    habitsDone: (logs as { habit_id: string }[]).filter(l => active.has(l.habit_id)).length, habits: active.size, url: `${APP_URL}/m?v=close`,
+  }))
+  await admin.from('notification_settings').update({ last_evening_sent: ymd }).eq('user_id', userId)
+}
+
+// Never throws and never holds the reminders up: whatever is left comes in on the next run.
+async function syncAll(admin: Admin): Promise<string[]> {
+  if (!stravaConfigured()) return []
+  const { data } = await admin.from('strava_accounts').select('*')
+  const synced: string[] = []
+  for (const a of (data ?? []) as Record<string, unknown>[]) {
+    const userId = a.user_id as string
+    try {
+      await syncStrava(admin, userId)
+      synced.push(userId)
+      if (a.last_error) await admin.from('strava_accounts').update({ last_error: null }).eq('user_id', userId)
+    } catch (e) {
+      console.error('strava sync failed', e)
+      // Say it once, and only when connecting again is the cure.
+      if (!(e instanceof StravaRefused) || a.last_error !== null) continue
+      await admin.from('strava_accounts').update({ last_error: e.message }).eq('user_id', userId)
+      const { data: p } = await admin.from('profiles').select('telegram_chat_id').eq('id', userId).maybeSingle()
+      if (p?.telegram_chat_id) await sendMessage(p.telegram_chat_id, `🔕 <b>Strava stopped sharing your workouts.</b> Open Runs and tap Connect Strava.\n\n👉 ${APP_URL}/fitness`)
+    }
+  }
+  return synced
 }
 
 async function run(): Promise<{ processed: number }> {
@@ -217,8 +272,13 @@ function authorized(request: Request): boolean {
 export async function GET(request: Request) {
   if (!authorized(request)) return NextResponse.json({ ok: false }, { status: 401 })
   try {
+    const admin = createAdminClient()
+    const training = syncAll(admin).catch(e => { console.error('strava sync failed', e); return [] as string[] })
+    await Promise.race([training, new Promise(r => setTimeout(r, 30_000))])
     const result = await run()
-    const photosPurged = await cleanupMealPhotos(createAdminClient())
+    const photosPurged = await cleanupMealPhotos(admin)
+    // Heart-rate detail for a few new runs a day. Slow, so it comes last.
+    for (const id of await training) await pullStreams(admin, id, 4).catch(e => console.error('run detail failed', e))
     return NextResponse.json({ ok: true, ...result, photosPurged })
   } catch (err) {
     console.error('cron/reminders error:', err)

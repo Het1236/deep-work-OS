@@ -29,6 +29,7 @@ export async function GET(req: Request) {
       expires_at: tokens.expires_at,
     })
     if (error) throw error
+    await supabase.from('strava_accounts').update({ last_error: null }).eq('user_id', user.id)
     return back('connected')
   } catch {
     return back('failed')

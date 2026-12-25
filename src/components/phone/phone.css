@@ -54,6 +54,7 @@ textarea.ph-field{resize:none;line-height:1.4}
 select.ph-field{appearance:none;padding-right:34px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(-45deg,transparent 50%,currentColor 50%);background-size:7px 7px;background-position:calc(100% - 21px) 52%,calc(100% - 15px) 52%;background-repeat:no-repeat}
 .ph-chips{display:flex;gap:8px}
 .ph-chips>*{flex:1;min-width:0;min-height:50px;border-radius:25px;font-weight:700!important;font-size:15px!important;padding:0 8px}
+.ph-five{gap:6px}.ph-five>*{padding:0 2px}
 .ph-note{border-radius:24px;background:var(--s2);padding:14px 18px;font-size:15px}
 
 /* Day dial */

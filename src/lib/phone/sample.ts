@@ -39,7 +39,7 @@ export function sampleApi(): PhoneApi {
   let trained = [{ date: day(-1), title: 'Easy run, 5.2 km', minutes: 31, kg: 0, km: 5.2 }, { date: day(-2), title: 'Push', minutes: 55, kg: 5120, km: 0 }, { date: day(-4), title: 'Lower', minutes: 61, kg: 7400, km: 0 }]
   let focus = [{ date: T, minutes: 50 }, { date: day(-1), minutes: 25 }, { date: day(-3), minutes: 150 }, { date: day(-5), minutes: 75 }]
   const habits: any[] = ['Gym', '90-min Deep Work Block', 'Book reading', 'Journaling'].map((name, i) => ({ id: `h${i}`, name }))
-  let logs: any[] = [], journal: any = null
+  let logs: any[] = [], journal: any = null, yesterday: any = { reflection: '', shutdown_done: false, next_day_start: 'Lab report, first draft' }, pastLogs: any[] = []
   let owed = 500
   let rows: any[] = [['Campus canteen', 110, 'new', 'food'], ['XX4417', 55, 'new', null], ['Metro recharge', 200, 'new', 'travel'], ['Music subscription', 179, 'maybe', 'ent'], ['Credit of ₹2,000', 2000, 'unclear', null]]
     .map(([note, amount, group, categoryId], i) => ({ id: `b${i}`, signalIds: [`b${i}`], at: '', group, why: group === 'unclear' ? 'Sent from an ordinary phone number. Could be a scam' : null, type: 'expense', amount, date: '2026-10-08', accountId: 'k', toAccountId: null, categoryId, merchant: null, note, ref: null, match: group === 'maybe' ? { id: 'x', note: 'Spotify', date: '2026-10-09', amount } : null }))
@@ -56,7 +56,7 @@ export function sampleApi(): PhoneApi {
       money: { txns: [...txns], cats, wallets: purse(), debts: owed ? [debt] : [], review: [...review], rules: [...rules], lastSms: new Date(Date.now() - 12 * 60_000).toISOString() },
       plan: { date: T, dayOfWeek: 0, blocks, warnings: [], totals: { kcal: 0, protein_g: 0 } },
       body: { day: programDay, meals: [...meals], plan, proteinGoal: 135, trained: [...trained] },
-      evening: { habits, logs: [...logs], journal, tasksDone: [{ id: 'k', title: 'Print lab file' } as any], focus: [...focus] },
+      evening: { habits, logs: [...logs], journal, tasksDone: [{ id: 'k', title: 'Print lab file' } as any], focus: [...focus], yesterday },
       book: { current: { title: 'Atomic Habits', author: 'James Clear', page: 142, pages: 310 } },
       phone: { ready: true, gapFrom: '2026-09-30T14:00:00Z', devices: [{ id: 'dev', name: 'My phone', last_seen_at: new Date(Date.now() - 12 * 60_000).toISOString(), last_sms_at: new Date(Date.now() - 12 * 60_000).toISOString(), sms_permission: true, app_version: '1.0', created_at: T }] },
     }
@@ -76,7 +76,12 @@ export function sampleApi(): PhoneApi {
     focusStart: async () => { await net(); return 'sample-session' },
     focusEnd: async (_, minutes) => { await net(); focus = [...focus, { date: T, minutes }] },
     focusDrop: async () => { await net() },
-    closeDay: async (_, line, hs) => { await net(); logs = hs.map(h => ({ habit_id: h.id, completed: h.done })); journal = { reflection: line, shutdown_done: true } },
+    pastDay: async () => { await net(); return { meals: [], evening: { habits, logs: [...pastLogs], journal: yesterday, tasksDone: [], focus: [...focus], yesterday: null } } },
+    closeDay: async (date, note, hs) => {
+      await net()
+      const l = hs.map(h => ({ habit_id: h.id, completed: h.done })), j = { reflection: note.line, energy_score: note.energy, next_day_start: note.tomorrow, shutdown_done: true }
+      if (date === T) { logs = l; journal = j } else { pastLogs = l; yesterday = j }
+    },
     repay: async (_, a) => { await net(); owed = Math.max(0, owed - a) },
     parse: async text => {
       await net()

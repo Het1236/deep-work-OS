@@ -73,6 +73,7 @@ export async function refreshTokens(refreshToken: string): Promise<StravaTokens>
       grant_type: 'refresh_token',
     }),
   })
+  if (res.status === 400 || res.status === 401) throw new StravaRefused()
   if (!res.ok) throw new Error(`Strava token refresh failed (${res.status})`)
   const j = (await res.json()) as TokenResponse
   return {
@@ -117,7 +118,7 @@ export async function fetchActivities(accessToken: string, afterUnix: number): P
     const res = await fetch(`${STRAVA_API}/athlete/activities?${p}`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     })
-    if (res.status === 429) throw new Error('Strava rate limit reached — try again in 15 minutes.')
+    if (res.status === 429) throw new StravaRateLimit()
     if (!res.ok) throw new Error(`Strava activities fetch failed (${res.status})`)
     const batch = (await res.json()) as StravaActivity[]
     out.push(...batch)
@@ -139,6 +140,11 @@ export type StravaStreams = {
 }
 
 const STREAM_KEYS = 'time,heartrate,velocity_smooth,cadence,altitude,distance'
+
+// Strava no longer accepts the saved sign-in. Only connecting again helps.
+export class StravaRefused extends Error {
+  constructor() { super('Strava needs you to connect again.') }
+}
 
 export class StravaRateLimit extends Error {
   constructor() { super('Strava rate limit reached — wait 15 minutes and sync again.') }
@@ -172,6 +178,7 @@ export async function fetchLaps(accessToken: string, activityId: string): Promis
 }
 
 export type StravaDetail = {
+  description?: string | null
   splits_metric?: unknown
   suffer_score?: number
   average_cadence?: number

@@ -75,6 +75,8 @@ export default function Today() {
           {ev.go && <button type="button" className="ph-btn ink small" onClick={() => go(ev.go!)}>Open</button>}
         </div>
       )}
+      {now >= 4 && now < 12 && data.evening?.yesterday?.next_day_start && <p className="ph-note"><span className="ph-mu" style={{ display: 'block', fontSize: 14 }}>You said you would start with</span><b>{data.evening.yesterday.next_day_start}</b></p>}
+      {(now >= 20 && data.evening && !data.evening.journal?.shutdown_done || now < 4 && data.evening && !data.evening.yesterday?.shutdown_done) && <button type="button" className="ph-btn ph-honey" onClick={() => go('close')}>Close the day</button>}
       {!data.plan && <p className="ph-note">Today’s plan did not load. The rest still works.</p>}
 
       <div className="ph-tiles">

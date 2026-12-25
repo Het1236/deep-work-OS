@@ -12,7 +12,7 @@ const RUN_TYPES: RunType[] = ['easy', 'long', 'tempo', 'interval', 'recovery', '
 
 export default function RunsTab({ userId }: { userId: string }) {
   const [runs, setRuns] = useState<Run[]>([])
-  const [status, setStatus] = useState<{ configured: boolean; connected: boolean; lastSyncedAt: string | null } | null>(null)
+  const [status, setStatus] = useState<{ configured: boolean; connected: boolean; lastSyncedAt: string | null; lastError?: string | null } | null>(null)
   const [loading, setLoading] = useState(true)
   const [syncing, setSyncing] = useState(false)
   const [pulling, setPulling] = useState(false)
@@ -37,7 +37,7 @@ export default function RunsTab({ userId }: { userId: string }) {
     const p = new URLSearchParams(window.location.search).get('strava')
     if (!p) return
     const text: Record<string, string> = {
-      connected: 'Strava connected. Hit Sync to pull your runs.',
+      connected: 'Strava connected. Tap Sync now to bring in your training.',
       denied: 'Strava authorisation was cancelled.',
       failed: 'Could not connect to Strava. Try again.',
       not_configured: 'Strava is not configured on the server yet.',
@@ -53,7 +53,7 @@ export default function RunsTab({ userId }: { userId: string }) {
       const res = await fetch('/api/strava/sync', { method: 'POST' })
       const j = await res.json()
       if (!res.ok) throw new Error(j.error || 'Sync failed')
-      setMsg(`Synced — ${j.imported} run${j.imported === 1 ? '' : 's'} from ${j.found} found.`)
+      setMsg(`Synced. ${j.imported} new run${j.imported === 1 ? '' : 's'}, ${j.gym} new gym session${j.gym === 1 ? '' : 's'}${j.habits ? `, ${j.habits} habit${j.habits === 1 ? '' : 's'} ticked` : ''}.${j.gymLeft ? ` ${j.gymLeft} older gym sessions are left, sync again for them.` : ''}`)
       load()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sync failed')
@@ -91,17 +91,18 @@ export default function RunsTab({ userId }: { userId: string }) {
       <div className="ft-card ft-pad">
         <h3 className="ft-card-title"><Link2 size={15} /> Strava</h3>
         <p className="ft-hint">
-          Record on your watch, let Samsung Health sync to Strava, then pull the runs in here.
-          Samsung Health has no public cloud API of its own — Strava is the bridge.
+          Runs from your watch and gym sessions from Hevy come in from Strava every morning and evening,
+          and tick your training habits. Sync now if you do not want to wait.
         </p>
         {error && <div className="ft-error"><X size={14} /> {error}</div>}
+        {status?.lastError && <div className="ft-error"><X size={14} /> Strava stopped sharing your training. Connect it again.</div>}
         {msg && <div className="ft-saved"><Check size={15} /> {msg}</div>}
         {status && !status.configured && <StravaSetup />}
 
         <div className="ft-photo-actions" style={{ justifyContent: 'flex-start', marginTop: 12 }}>
-          {status?.connected ? (
+          {status?.connected && !status.lastError ? (
             <button className="ft-btn ft-btn--accent" onClick={sync} disabled={syncing}>
-              {syncing ? <Loader2 size={15} className="ft-spin" /> : <RefreshCw size={15} />} Sync runs
+              {syncing ? <Loader2 size={15} className="ft-spin" /> : <RefreshCw size={15} />} Sync now
             </button>
           ) : (
             <a className={`ft-btn ft-btn--accent${status?.configured ? '' : ' ft-btn--off'}`}

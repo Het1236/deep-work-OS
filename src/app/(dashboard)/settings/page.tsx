@@ -154,11 +154,15 @@ export default function SettingsPage() {
                   <div className={`switch ${notif.waiting_followup ? 'switch-on' : ''}`} onClick={() => patchNotif({ waiting_followup: !notif.waiting_followup })} />
                 </div>
               </div>
-              <div className="settings-field">
-                <label className="settings-label">Morning send time (hour, {notif.timezone})</label>
-                <input className="input" type="number" min={0} max={23} value={notif.morning_hour}
-                  onChange={e => patchNotif({ morning_hour: Math.max(0, Math.min(23, +e.target.value)) })} style={{ width: '90px' }} />
-              </div>
+              {notif.evening_checkin !== undefined && (
+                <div className="settings-field">
+                  <div className="settings-switch-row">
+                    <span id="set-evening">🌙 Evening check-in</span>
+                    <button type="button" role="switch" aria-checked={notif.evening_checkin} aria-labelledby="set-evening" className={`switch ${notif.evening_checkin ? 'switch-on' : ''}`} style={{ border: 0, padding: 0 }} onClick={() => patchNotif({ evening_checkin: !notif.evening_checkin })} />
+                  </div>
+                </div>
+              )}
+              <p className="settings-label">Morning messages arrive between 8:30 and 9:30 am, evening ones between 8:30 and 9:30 pm.</p>
             </>
           )}
         </div>

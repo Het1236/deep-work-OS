@@ -13,7 +13,7 @@ export async function GET() {
 
   const { data } = await supabase
     .from('strava_accounts')
-    .select('athlete_id, last_synced_at')
+    .select('*')
     .eq('user_id', user.id)
     .maybeSingle()
 
@@ -22,5 +22,6 @@ export async function GET() {
     connected: !!data,
     signedIn: true,
     lastSyncedAt: data?.last_synced_at ?? null,
+    lastError: data?.last_error ?? null,
   })
 }

@@ -26,7 +26,10 @@ export type Wallet = FinanceAccount & { balance: number }
 export type PhoneDevice = { id: string; name: string; last_seen_at: string; last_sms_at: string | null; sms_permission: boolean; app_version: string | null; created_at: string }
 export type MoneyData = { txns: Transaction[]; cats: FinanceCategory[]; wallets: Wallet[]; debts: DebtStatus[]; review: InboundSignal[]; rules: PayeeRule[]; lastSms: string | null }
 export type BodyData = { day: ProgramDay | null; meals: Meal[]; plan: MealPlanItem[]; proteinGoal: number; trained: Trained[] }
-export type EveningData = { habits: Habit[]; logs: HabitLog[]; journal: JournalEntry | null; tasksDone: Task[]; focus: DayMinutes[] }
+export type EveningData = { habits: Habit[]; logs: HabitLog[]; journal: JournalEntry | null; tasksDone: Task[]; focus: DayMinutes[]; yesterday: JournalEntry | null }
+export type PastDay = { evening: EveningData; meals: Meal[] }
+export type DayNote = { line: string; energy: number | null; tomorrow: string }
+export type HabitTick = { id: string; done: boolean; was: boolean; suggested: boolean }
 export type BookData = { title: string; author: string; page: number; pages: number | null } | null
 export type DeviceData = { ready: boolean; devices: PhoneDevice[]; gapFrom: string | null }
 
@@ -54,7 +57,8 @@ export interface PhoneApi {
   focusStart(): Promise<string>
   focusEnd(id: string, minutes: number, intensity: number, label: string): Promise<void>
   focusDrop(id: string): Promise<void>
-  closeDay(date: string, line: string, habits: { id: string; done: boolean; was: boolean }[], first: boolean): Promise<void>
+  pastDay(date: string): Promise<PastDay>
+  closeDay(date: string, note: DayNote, habits: HabitTick[], first: boolean): Promise<void>
   repay(debt: DebtStatus, amount: number, walletId: string): Promise<void>
   parse(text: string): Promise<CaptureAction[]>
   apply(actions: CaptureAction[]): Promise<ApplyResult[]>
@@ -131,11 +135,11 @@ export function liveApi(userId: string): PhoneApi {
     const [habits, logs, journal, tasksDone, sessions] = await Promise.all([
       db.from('habits').select('*').eq('user_id', userId).eq('is_active', true).order('sort_order').then(r => ok<Habit[]>(r)),
       db.from('habit_logs').select('*').eq('user_id', userId).eq('log_date', today).then(r => ok<HabitLog[]>(r)),
-      db.from('journal_entries').select('*').eq('user_id', userId).eq('entry_date', today).limit(1).then(r => ok<JournalEntry[]>(r)),
+      db.from('journal_entries').select('*').eq('user_id', userId).eq('entry_type', 'daily').in('entry_date', [today, addDays(today, -1)]).then(r => ok<JournalEntry[]>(r)),
       db.from('tasks').select('*').eq('user_id', userId).eq('status', 'done').gte('completed_at', start).then(r => ok<Task[]>(r)),
       db.from('deep_work_sessions').select('started_at,duration_minutes').eq('user_id', userId).gte('started_at', since).then(r => ok<{ started_at: string; duration_minutes: number | null }[]>(r)),
     ])
-    return { habits, logs, journal: journal[0] ?? null, tasksDone, focus: sessions.filter(s => s.duration_minutes).map(s => ({ date: localYmd(new Date(s.started_at)), minutes: s.duration_minutes! })) }
+    return { habits, logs, journal: journal.find(j => j.entry_date === today) ?? null, yesterday: journal.find(j => j.entry_date !== today) ?? null, tasksDone, focus: sessions.filter(s => s.duration_minutes).map(s => ({ date: localYmd(new Date(s.started_at)), minutes: s.duration_minutes! })) }
   }
 
   async function book(): Promise<{ current: BookData }> {
@@ -214,13 +218,19 @@ export function liveApi(userId: string): PhoneApi {
       try { await awardXP(userId, 'session_complete', { duration: minutes, intensity }, Math.max(5, Math.round(minutes / 60 * 10))); await checkAndAwardBadges(userId) } catch (e) { console.error(e) }
     },
     focusDrop: discardSession,
-    closeDay: async (date, line, habits, first) => {
-      for (const h of habits.filter(h => h.done !== h.was)) {
+    pastDay: async date => {
+      const [e, meals] = await Promise.all([evening(date), db.from('meals').select('*').eq('user_id', userId).eq('meal_date', date).then(r => ok<Meal[]>(r))])
+      return { evening: e, meals }
+    },
+    closeDay: async (date, note, habits, first) => {
+      // A suggested habit you untick is saved as a no, so the daily sync does not tick it again.
+      for (const h of habits.filter(h => h.done !== h.was || (h.suggested && !h.done))) {
         await toggleHabitLog(userId, h.id, date, h.done)
         if (h.done) await awardXP(userId, 'habit_complete', { habitId: h.id }).catch(console.error)
       }
       await upsertJournalEntry({
-        user_id: userId, entry_date: date, reflection: line, shutdown_done: true,
+        user_id: userId, entry_type: 'daily', entry_date: date, reflection: note.line, next_day_start: note.tomorrow, shutdown_done: true,
+        ...(note.energy ? { energy_score: note.energy } : {}),
         ...(habits.length ? { habit_pct: Math.round(habits.filter(h => h.done).length / habits.length * 100) } : {}),
       })
       if (first) await awardXP(userId, 'shutdown_ritual', { entryDate: date }).catch(console.error)

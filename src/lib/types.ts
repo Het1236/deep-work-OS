@@ -152,6 +152,8 @@ export type NotificationSettings = {
   weekly_review_hour: number
   waiting_followup: boolean
   waiting_followup_days: number
+  evening_checkin?: boolean
+  last_evening_sent?: string | null
   last_morning_sent?: string | null
   last_weekly_sent?: string | null
   updated_at: string

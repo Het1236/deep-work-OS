@@ -1063,7 +1063,8 @@ export async function upsertJournalEntry(entry: {
     .select('id')
     .eq('user_id', entry.user_id)
     .eq('entry_date', entry.entry_date)
-    .single()
+    .eq('entry_type', entry.entry_type ?? 'daily')
+    .maybeSingle()
 
   if (existing) {
     const { data, error } = await supabase

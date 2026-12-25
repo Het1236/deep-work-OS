@@ -1,5 +1,6 @@
 // Every number the phone shows is worked out here, from real entries. Pure, tested in scripts/test-phone-screens.mts.
 import type { DayPlan, FinanceAccount, FinanceCategory, Habit, HabitLog, InboundSignal, Meal, Task, TimelineBlock, Transaction } from '../types.ts'
+import { provesHabit } from '../fitness/gym.ts'
 
 export type Tone = 'mint' | 'coral' | 'iris' | 'sky' | 'honey'
 export type View = 'today' | 'money' | 'body' | 'rooms' | 'focus' | 'story' | 'library' | 'health' | 'catchup' | 'udhaar' | 'close' | 'ask' | 'payments' | 'entry' | 'wallet' | 'payees' | 'payee'
@@ -210,13 +211,14 @@ export function noticed(o: { txns: Transaction[]; meals: Meal[]; proteinGoal: nu
   if (o.tasksDone.length) lines.push({ tone: 'sky', text: `${o.tasksDone.length} ${o.tasksDone.length === 1 ? 'task' : 'tasks'} finished` })
   const why = (name: string): string | null => {
     if (/journal|shutdown/i.test(name)) return o.journal ? 'You wrote today' : null
-    if (/gym|workout|exercise|train/i.test(name)) return trained.length ? 'You trained today' : null
+    if (provesHabit(name, trained)) return 'You trained today'
+    if (/gym|workout|exercise|train/i.test(name)) return null
     const need = Number(name.match(/(\d+)\s*-?\s*min/i)?.[1] ?? 25)
     if (/deep work|focus|study/i.test(name) && !/read|book/i.test(name)) return focus >= need ? `${minutesText(focus)} of focus today` : null
     return null
   }
   // The same habit can exist more than once in the list. Show it once.
   const seen = new Set<string>()
-  const habits = o.habits.filter(h => !seen.has(h.name) && seen.add(h.name)).map(h => ({ habit: h, done: o.logs.some(l => l.habit_id === h.id && l.completed), because: why(h.name) }))
+  const habits = o.habits.filter(h => !seen.has(h.name) && seen.add(h.name)).map(h => ({ habit: h, done: o.logs.some(l => l.habit_id === h.id && l.completed), because: o.logs.some(l => l.habit_id === h.id && !l.completed) ? null : why(h.name) }))
   return { lines, habits }
 }
