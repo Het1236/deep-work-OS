@@ -456,6 +456,7 @@ export async function createTask(task: {
   drip_category?: string
   energy_level?: string
   scheduled_date?: string
+  gtd_bucket?: string
   status?: string
   priority?: number
 }) {

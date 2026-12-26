@@ -53,21 +53,21 @@ export default function WeeklyReviewPage() {
   const sections: { title: string; icon: typeof Inbox; steps: StepDef[] }[] = [
     {
       title: 'Get Clear', icon: Inbox, steps: [
-        { key: 'inbox', label: 'Process Inbox to zero', hint: 'Clarify every captured item — decide the next action.', href: '/gtd', icon: Inbox, count: inbox.length, warn: inbox.length > 0 },
-        { key: 'collect', label: 'Collect loose notes & open loops', hint: 'Empty your head, downloads, scraps, screenshots — get it all into the system.', href: '/gtd', icon: Sparkles },
+        { key: 'inbox', label: 'Process Inbox to zero', hint: 'Clarify every captured item — decide the next action.', href: '/plan?view=lists&list=inbox', icon: Inbox, count: inbox.length, warn: inbox.length > 0 },
+        { key: 'collect', label: 'Collect loose notes & open loops', hint: 'Empty your head, downloads, scraps, screenshots — get it all into the system.', href: '/plan?view=lists&list=inbox', icon: Sparkles },
       ],
     },
     {
       title: 'Get Current', icon: Compass, steps: [
-        { key: 'next', label: 'Review Next Actions', hint: 'Mark off what\'s done; is each still the real next step?', href: '/gtd', icon: Zap },
-        { key: 'cal', label: 'Review Calendar (past & upcoming)', hint: 'Capture loose ends from past items; prep for what\'s coming.', href: '/gtd', icon: CalendarDays, count: overdue.length, warn: overdue.length > 0 },
-        { key: 'waiting', label: 'Review Waiting-For', hint: 'Any updates received? Anything to chase?', href: '/gtd', icon: Hourglass, count: waiting.length },
+        { key: 'next', label: 'Review Next Actions', hint: 'Mark off what\'s done; is each still the real next step?', href: '/plan?view=lists&list=next_action', icon: Zap },
+        { key: 'cal', label: 'Review Calendar (past & upcoming)', hint: 'Capture loose ends from past items; prep for what\'s coming.', href: '/plan?view=lists&list=calendar', icon: CalendarDays, count: overdue.length, warn: overdue.length > 0 },
+        { key: 'waiting', label: 'Review Waiting-For', hint: 'Any updates received? Anything to chase?', href: '/plan?view=lists&list=waiting_for', icon: Hourglass, count: waiting.length },
         { key: 'projects', label: 'Review Projects one-by-one', hint: 'Every active project needs at least one next action.', href: '/projects', icon: FolderKanban, count: projectsNeedingNA.length, warn: projectsNeedingNA.length > 0 },
       ],
     },
     {
       title: 'Get Creative', icon: Cloud, steps: [
-        { key: 'someday', label: 'Review Someday / Maybe', hint: 'Activate what\'s now compelling; delete what\'s gone stale.', href: '/gtd', icon: Cloud, count: someday.length },
+        { key: 'someday', label: 'Review Someday / Maybe', hint: 'Activate what\'s now compelling; delete what\'s gone stale.', href: '/plan?view=lists&list=someday', icon: Cloud, count: someday.length },
         { key: 'areas', label: 'Scan your Areas of Focus', hint: 'Use each role/responsibility below as a trigger for new projects.', href: '#areas', icon: Compass },
       ],
     },

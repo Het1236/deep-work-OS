@@ -64,7 +64,7 @@ export default function Home({ api, refresh = 0, children }: { api: HomeApi; ref
             <h2>Tasks due</h2>
             {!due ? <p className="hm-mu">Your tasks did not load.</p> : <>
               {due.length ? <div>{due.slice(0, 6).map(t => <label key={t.id} className="hm-check"><input type="checkbox" checked={false} disabled={busy} onChange={() => void run(() => api.task(t.id, true), `${t.title} is done`)} /><span>{t.title}{t.scheduled_date! < data.today && <small>From {niceDate(t.scheduled_date!)}</small>}</span></label>)}</div> : <p className="hm-mu">Nothing is due today.</p>}
-              {(undated > 0 || due.length > 6) && <p><Link href="/gtd">{due.length > 6 ? `See all ${due.length}` : `${undated} ${undated === 1 ? 'task has' : 'tasks have'} no date`}</Link></p>}
+              {(undated > 0 || due.length > 6) && <p><Link href="/plan">{due.length > 6 ? `See all ${due.length}` : `${undated} ${undated === 1 ? 'task has' : 'tasks have'} no date`}</Link></p>}
             </>}
           </section>
         </div>

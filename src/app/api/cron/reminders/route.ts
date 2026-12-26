@@ -92,7 +92,7 @@ function buildAgenda(tasks: TaskRow[], ymd: string): string | null {
     lines.push('', '⚡ <b>Next actions</b>')
     nextActions.forEach(t => lines.push(`• ${escapeHtml(t.title)}`))
   }
-  lines.push('', `👉 ${APP_URL}/gtd`)
+  lines.push('', `👉 ${APP_URL}/plan`)
   return lines.join('\n')
 }
 
@@ -143,7 +143,7 @@ async function processUser(admin: Admin, s: Record<string, unknown>, chatId: str
     if (s.inbox_nudge) {
       const inbox = tasks.filter(t => t.gtd_bucket === 'inbox').length
       if (inbox > 0) {
-        await sendMessage(chatId, `📥 <b>${inbox} thing${inbox === 1 ? '' : 's'} to clarify</b> in your inbox. Process to zero — mind like water.\n\n👉 ${APP_URL}/gtd`)
+        await sendMessage(chatId, `📥 <b>${inbox} thing${inbox === 1 ? '' : 's'} to clarify</b> in your inbox. Process to zero — mind like water.\n\n👉 ${APP_URL}/plan?view=lists&amp;list=inbox`)
       }
     }
     // ── Waiting-For follow-ups ──
@@ -154,7 +154,7 @@ async function processUser(admin: Admin, s: Record<string, unknown>, chatId: str
       if (stale.length) {
         const lines = ['⏳ <b>Still waiting?</b>', ...stale.slice(0, 8).map(t =>
           `• ${escapeHtml(t.title)}${t.waiting_for_who ? ` — <i>${escapeHtml(t.waiting_for_who)}</i>` : ''}`)]
-        lines.push('', `👉 ${APP_URL}/gtd`)
+        lines.push('', `👉 ${APP_URL}/plan?view=lists&amp;list=waiting_for`)
         await sendMessage(chatId, lines.join('\n'))
       }
     }
@@ -164,7 +164,7 @@ async function processUser(admin: Admin, s: Record<string, unknown>, chatId: str
   if (doWeekly) {
     // ── Weekly Review prompt ──
     await sendMessage(chatId,
-      '🧭 <b>Weekly Review time</b>\nGet Clear → Get Current → Get Creative.\n\nProcess your inbox to zero, review next actions, waiting-fors, and projects, then revisit Someday/Maybe.\n\n👉 ' + APP_URL + '/gtd/review')
+      '🧭 <b>Weekly Review time</b>\nGet Clear → Get Current → Get Creative.\n\nProcess your inbox to zero, review next actions, waiting-fors, and projects, then revisit Someday/Maybe.\n\n👉 ' + APP_URL + '/plan/review')
     await admin.from('notification_settings').update({ last_weekly_sent: ymd }).eq('user_id', s.user_id)
   }
 }

@@ -48,7 +48,7 @@ export default function Sidebar() {
                 >
                   <Icon size={16} strokeWidth={isActive ? 2.5 : 1.8} className="sb-link-icon" />
                   {item.label}
-                  {item.href === '/gtd' && inboxCount > 0 && <span className="sb-badge">{inboxCount}</span>}
+                  {item.href === '/plan' && inboxCount > 0 && <span className="sb-badge">{inboxCount}</span>}
                 </Link>
               )
             })}
