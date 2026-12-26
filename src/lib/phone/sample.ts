@@ -3,6 +3,7 @@ import type { PhoneApi, PhoneData } from './api'
 import { addDays, ADJUSTMENT, walletChange } from './compute'
 import { localYmd } from '@/lib/nutrition'
 import { isRawNote } from '@/lib/payees'
+import { sampleStory } from '@/lib/story/sample'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const wait = (ms = 250) => new Promise(r => setTimeout(r, ms))
@@ -62,6 +63,7 @@ export function sampleApi(): PhoneApi {
     }
   }
   return {
+    story: sampleStory(),
     load,
     sort: async (t, c, name) => { await net(); if (t.merchant) learn(t.merchant, c, name); txns = txns.map(x => x.id === t.id ? { ...x, category_id: c, note: name || x.note } : x); review = review.filter(r => r.transaction_id !== t.id) },
     dismiss: async id => { await net(); review = review.filter(r => r.id !== id) },

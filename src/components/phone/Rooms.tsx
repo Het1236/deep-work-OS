@@ -2,8 +2,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { DayNote, EveningData, PastDay } from '@/lib/phone/api'
 import type { Meal } from '@/lib/types'
-import { addDays, minutesText, noticed, rupees, weekBars, weekStory } from '@/lib/phone/compute'
+import { addDays, minutesText, noticed, rupees, weekBars } from '@/lib/phone/compute'
 import type { AskAnswer } from '@/lib/phone/ask'
+import WeekStory from '../story/Story'
 import { Icon, type IconName } from './icons'
 import { Back, Missing, Screen, usePh } from './ui'
 
@@ -62,24 +63,8 @@ export function Library() {
 }
 
 export function Story() {
-  const { data, go } = usePh()
-  const [i, setI] = useState(0)
-  const scenes = useMemo(() => weekStory(data.money?.txns ?? [], data.money?.cats ?? [], data.body?.trained ?? [], data.evening?.focus ?? [], data.today), [data])
-  const s = scenes[Math.min(i, scenes.length - 1)]
-  if (!s) return <Screen><Back title="Your week" to="rooms" /><div className="ph-block ph-honey"><h2 className="ph-serif" style={{ fontSize: 34 }}>No story yet</h2><p style={{ marginTop: 10, fontWeight: 600 }}>It builds itself from what you spend, train and focus on.</p></div></Screen>
-  const last = i >= scenes.length - 1
-  return (
-    <Screen className={`ph-story ph-${s.tone}`} ground="var(--t)">
-      <div role="img" aria-label={`Part ${i + 1} of ${scenes.length}`} style={{ display: 'flex', gap: 6 }}>{scenes.map((x, k) => <span key={x.title} style={{ flex: 1, height: 6, borderRadius: 3, background: 'var(--on)', opacity: k <= i ? 1 : .3, transition: 'opacity .4s' }} />)}</div>
-      <h1 className="ph-serif" style={{ fontSize: 'clamp(34px,11.5vw,45px)', marginTop: 10 }}>{s.title}</h1>
-      <p style={{ fontSize: 17, fontWeight: 600 }}>{s.sub}</p>
-      <div className="ph-cols" role="img" aria-label={s.chart} style={{ gap: s.cols.length > 2 ? 8 : 16 }}>{s.cols.map((c, k) => <span key={k}><em style={{ fontSize: s.cols.length > 2 ? 13 : 17 }}>{c.value}</em><u><i style={{ height: `${c.size * 100}%`, opacity: c.strong ? 1 : .4, borderRadius: s.cols.length > 2 ? 14 : 30 }} /></u><em>{c.label}</em></span>)}</div>
-      <div style={{ display: 'flex', gap: 10 }}>
-        <button type="button" className="ph-btn" style={{ flex: 1, minHeight: 58, background: 'transparent', color: 'var(--on)', boxShadow: 'inset 0 0 0 2px var(--on)' }} onClick={() => go('rooms')}>Close</button>
-        <button type="button" className="ph-btn" style={{ flex: 1.6, minHeight: 58, background: 'var(--on)', color: 'var(--t)' }} onClick={() => last ? go('rooms') : setI(i + 1)}>{last ? 'Finish' : 'Next'}</button>
-      </div>
-    </Screen>
-  )
+  const { api, leave } = usePh()
+  return <WeekStory api={api.story} onClose={() => leave('rooms')} />
 }
 
 const FELT = ['Rough', 'Low', 'Okay', 'Good', 'Great']

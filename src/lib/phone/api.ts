@@ -14,6 +14,7 @@ import type { PayeeRule } from '@/lib/payees'
 import { allRows } from './rows'
 import { addDays, ADJUSTMENT, type DayMinutes, type EntryDraft, type Trained } from './compute'
 import type { AskAnswer } from './ask'
+import { storyApi, type StoryApi } from '@/lib/story/api'
 import type { BackfillRow, ImportPlan } from './backfill'
 import type { CaptureAction } from '@/lib/ai/intent'
 import type { ApplyResult } from '@/lib/capture/apply'
@@ -43,6 +44,7 @@ export type Bill = { shop: string | null; total: number; date: string | null; it
 export type CatchUp = { rows: BackfillRow[]; last: { id: string; at: string; count: number } | null }
 
 export interface PhoneApi {
+  story: StoryApi
   load(today: string): Promise<PhoneData>
   sort(tx: Transaction, categoryId: string, name?: string): Promise<void>
   dismiss(signalId: string): Promise<void>
@@ -160,6 +162,7 @@ export function liveApi(userId: string): PhoneApi {
   }
 
   return {
+    story: storyApi(userId),
     async load(today) {
       const part = <T>(p: Promise<T>) => p.catch(e => { console.error('phone: a part did not load', e); return null })
       const [m, plan, b, e, bk, ph, prof] = await Promise.all([

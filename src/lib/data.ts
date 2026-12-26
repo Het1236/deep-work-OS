@@ -1029,6 +1029,7 @@ export async function getJournalEntries(userId: string, limit = 14): Promise<Jou
     .from('journal_entries')
     .select('*')
     .eq('user_id', userId)
+    .eq('entry_type', 'daily')
     .order('entry_date', { ascending: false })
     .limit(limit)
   return (data || []) as JournalEntry[]
@@ -1040,6 +1041,7 @@ export async function getJournalEntry(userId: string, date: string): Promise<Jou
     .select('*')
     .eq('user_id', userId)
     .eq('entry_date', date)
+    .eq('entry_type', 'daily')
     .single()
   return data as JournalEntry | null
 }

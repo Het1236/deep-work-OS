@@ -155,44 +155,6 @@ export function repeats(txns: Transaction[], today: string): { name: string; amo
   return out.sort((a, b) => a.due.localeCompare(b.due))
 }
 
-export type Scene = { tone: Tone; title: string; sub: string; chart: string; cols: { label: string; value: string; size: number; strong: boolean }[] }
-
-// The last seven days, told only with numbers that exist. A part with nothing recorded is left out.
-export function weekStory(txns: Transaction[], cats: FinanceCategory[], trained: Trained[], focus: DayMinutes[], today: string): Scene[] {
-  const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6))
-  const before = Array.from({ length: 7 }, (_, i) => addDays(today, i - 13))
-  const scenes: Scene[] = []
-  const food = new Set(cats.filter(c => /food|dining|grocer/i.test(c.name)).map(c => c.id))
-  const spent = (set: string[], onlyFood: boolean) => r2(txns.filter(t => spending(t) && set.includes(t.txn_date) && (!onlyFood || food.has(t.category_id ?? ''))).reduce((s, t) => s + Number(t.amount), 0))
-  const useFood = spent(days, true) > 0 && spent(before, true) > 0
-  const [a, b] = [spent(before, useFood), spent(days, useFood)]
-  if (a + b > 0) {
-    const on = useFood ? ' on food' : ''
-    const gap = Math.round(Math.abs(a - b)), big = Math.max(a, b)
-    scenes.push({
-      tone: 'mint', title: gap < 1 ? `You spent the same${on}` : `You spent ${rupees(gap)} ${b < a ? 'less' : 'more'}${on}`,
-      sub: `${rupees(b)} in the last seven days, ${rupees(a)} in the seven before.`,
-      chart: `${rupees(a)} the week before, ${rupees(b)} this week`,
-      cols: [{ label: 'Week before', value: rupees(a), size: a / big, strong: false }, { label: 'This week', value: rupees(b), size: b / big, strong: true }],
-    })
-  }
-  const bars = (get: (d: string) => number) => { const v = days.map(get), top = Math.max(...v, 1); return days.map((d, i) => ({ label: weekday(d)[0], value: v[i] ? String(Math.round(v[i])) : '', size: v[i] / top, strong: v[i] > 0 })) }
-  const did = trained.filter(t => days.includes(t.date))
-  if (did.length) {
-    const n = new Set(did.map(t => t.date)).size, km = r2(did.reduce((s, t) => s + t.km, 0)), kg = Math.round(did.reduce((s, t) => s + t.kg, 0))
-    const extra = [kg ? `${kg.toLocaleString('en-IN')} kg lifted` : '', km ? `${km} km run` : ''].filter(Boolean).join(' and ')
-    scenes.push({ tone: 'coral', title: `You trained on ${n} ${n === 1 ? 'day' : 'days'}`, sub: extra ? `${extra}.` : 'Minutes per day below.', chart: 'Training minutes per day', cols: bars(d => did.filter(t => t.date === d).reduce((s, t) => s + t.minutes, 0)) })
-  }
-  const f = focus.filter(x => days.includes(x.date) && x.minutes > 0)
-  if (f.length) {
-    const per = (d: string) => f.filter(x => x.date === d).reduce((s, x) => s + x.minutes, 0)
-    const best = days.reduce((m, d) => per(d) > per(m) ? d : m), total = f.reduce((s, x) => s + x.minutes, 0)
-    const cols = bars(per).map((c, i) => ({ ...c, strong: days[i] === best }))
-    scenes.push({ tone: 'iris', title: `${best === today ? 'Today' : weekday(best)} was your clearest day`, sub: `${minutesText(per(best))} of focus, out of ${minutesText(total)} this week.`, chart: 'Focus minutes per day', cols })
-  }
-  return scenes
-}
-
 export const minutesText = (m: number) => m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)} h${Math.round(m % 60) ? ` ${Math.round(m % 60)} min` : ''}`
 
 export type Noticed = { lines: { tone: Tone; text: string }[]; habits: { habit: Habit; done: boolean; because: string | null }[] }

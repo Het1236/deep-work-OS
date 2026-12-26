@@ -1,5 +1,5 @@
 // Run: node scripts/test-phone-screens.mts
-import { allowance, weekBars, payCards, dialEvents, eventAt, repeats, weekStory, noticed, clock, rupees, entries, exact, flow, sameAlready, walletChange } from '../src/lib/phone/compute.ts'
+import { allowance, weekBars, payCards, dialEvents, eventAt, repeats, noticed, clock, rupees, entries, exact, flow, sameAlready, walletChange } from '../src/lib/phone/compute.ts'
 import { accountBalance } from '../src/lib/finance.ts'
 import { answer, checkQuery } from '../src/lib/phone/ask.ts'
 
@@ -49,11 +49,6 @@ console.log('repeating payments')
 const m = { merchant: 'spotify india', note: 'Spotify' }
 eq('monthly', repeats([tx('2026-09-28', 179, m), tx('2026-10-28', 179, m), tx('2026-11-28', 179, m)], T), [{ name: 'Spotify', amount: 179, due: '2026-12-28' }])
 eq('weekly is not monthly', repeats([tx('2026-12-01', 179, m), tx('2026-12-08', 179, m), tx('2026-12-15', 179, m)], T), [])
-
-console.log('week story')
-eq('nothing recorded, no scenes', weekStory([], cats, [], [], T), [])
-const st = weekStory([tx('2026-12-12', 500), tx('2026-12-20', 300)], cats, [{ date: '2026-12-21', title: 'Pull', minutes: 50, kg: 4000, km: 0 }], [{ date: '2026-12-22', minutes: 90 }], T)
-eq('three scenes', st.map(s => s.title), ['You spent ₹200 less on food', 'You trained on 1 day', 'Tuesday was your clearest day'])
 
 console.log('evening')
 const H = (id: string, name: string): any => ({ id, name })

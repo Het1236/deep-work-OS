@@ -53,6 +53,7 @@ export default function Home({ api, refresh = 0, children }: { api: HomeApi; ref
   return (
     <div className="hm">
       <header className="hm-head"><h1>Good {part}{data.name ? `, ${data.name}` : ''}</h1><p className="hm-mu">{weekday(data.today)}, {niceDate(data.today)}</p></header>
+      <Link href="/week" className={`hm-line${weekday(data.today).match(/^(Sun|Mon|Tue)/) ? '' : ' calm'}`}><span>{data.picked ? `This week: ${data.picked}` : weekday(data.today).match(/^(Sun|Mon|Tue)/) ? 'The story of your last week is ready' : 'See your week so far'}</span><b>Play your week</b></Link>
       <DayStrip plan={data.plan} blocks={data.blocks ?? []} />
       <div className="hm-main">
         <MoneyPanel money={data.money} today={data.today} waiting={data.waiting} busy={busy} onRetry={() => void load()} onSort={(tx, c, name) => void run(() => api.sort(tx, c), `Sorted into ${name}`)} />

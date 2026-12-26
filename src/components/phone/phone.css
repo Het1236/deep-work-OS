@@ -152,12 +152,4 @@ input[type=date].ph-field{appearance:none;color-scheme:dark}
 .ph-wait{position:absolute;inset:0;display:grid;place-items:center}
 .ph-wait i{width:120px;height:120px;border-radius:46% 54% 52% 48%/50% 46% 54% 50%;background:var(--brand);opacity:.35}
 
-/* Week story */
-.ph-story{background:var(--t);color:var(--on);transition:background-color .6s}
-.ph-cols{flex:1 1 220px!important;min-height:180px;display:flex;align-items:stretch;gap:8px}
-.ph-cols>span{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:10px;font-weight:800}
-.ph-cols em{font-style:normal;white-space:nowrap}
-.ph-cols u{flex:1;width:100%;display:flex;align-items:flex-end}
-.ph-cols u i{display:block;width:100%;min-height:8px;border-radius:18px;background:var(--on);transition:height .7s cubic-bezier(.2,1.2,.3,1)}
-
 @media (prefers-reduced-motion:reduce){.ph *,.ph *::before{animation:none!important;transition:none!important}}

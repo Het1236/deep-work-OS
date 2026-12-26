@@ -13,10 +13,10 @@ export function sampleHome(): HomeApi {
   return {
     load: async today => {
       const d = await phone.load(today)
-      if (kind === 'none') return { ...d, name: '', money: null, plan: null, body: null, evening: null, book: null, phone: null, tasks: null, goals: null, blocks: null, waiting: 0 }
-      if (kind === 'empty') return { ...d, money: { txns: [], cats: [], wallets: [], debts: [], review: [], rules: [], lastSms: null }, plan: { ...d.plan!, blocks: [] }, body: { ...d.body!, day: null, meals: [], proteinGoal: 0 }, evening: { habits: [], logs: [], journal: null, tasksDone: [], focus: [], yesterday: null }, book: { current: null }, tasks: [], goals: [], blocks: [], waiting: 0 }
+      if (kind === 'none') return { ...d, name: '', money: null, plan: null, body: null, evening: null, book: null, phone: null, tasks: null, goals: null, blocks: null, waiting: 0, picked: '' }
+      if (kind === 'empty') return { ...d, money: { txns: [], cats: [], wallets: [], debts: [], review: [], rules: [], lastSms: null }, plan: { ...d.plan!, blocks: [] }, body: { ...d.body!, day: null, meals: [], proteinGoal: 0 }, evening: { habits: [], logs: [], journal: null, tasksDone: [], focus: [], yesterday: null }, book: { current: null }, tasks: [], goals: [], blocks: [], waiting: 0, picked: '' }
       const logs: any[] = [...done].map(([habit_id, completed]) => ({ habit_id, completed }))
-      return { ...d, evening: { ...d.evening!, logs, focus: [...d.evening!.focus, ...extra] }, tasks, goals, blocks: [{ id: 'b', start_slot: 22, end_slot: 25, title: 'Write the report', block_type: 'deep_work' } as any], waiting: 3 }
+      return { ...d, evening: { ...d.evening!, logs, focus: [...d.evening!.focus, ...extra] }, tasks, goals, blocks: [{ id: 'b', start_slot: 22, end_slot: 25, title: 'Write the report', block_type: 'deep_work' } as any], waiting: 3, picked: 'Finish the signals report' }
     },
     sort: phone.sort,
     habit: async (id, _, v) => { await net(); done.set(id, v) },

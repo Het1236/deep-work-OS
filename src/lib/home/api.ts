@@ -4,9 +4,11 @@ import { createClient } from '@/lib/supabase/client'
 import { createSession, discardSession, endSession, toggleHabitLog, updateTaskStatus } from '@/lib/data'
 import { liveApi, type PhoneApi, type PhoneData } from '@/lib/phone/api'
 import { localYmd } from '@/lib/nutrition'
+import { addDays } from '@/lib/phone/compute'
+import { weekOf } from '@/lib/plan/compute'
 import type { Goal, PlannerBlock, Task } from '@/lib/types'
 
-export type HomeData = PhoneData & { tasks: Task[] | null; goals: Goal[] | null; blocks: PlannerBlock[] | null; waiting: number }
+export type HomeData = PhoneData & { tasks: Task[] | null; goals: Goal[] | null; blocks: PlannerBlock[] | null; waiting: number; picked: string }
 export type WrapUp = { minutes: number; intensity: number; deepPct: number; notes: string; taskIds: string[] }
 export interface HomeApi {
   load(today: string): Promise<HomeData>
@@ -25,14 +27,15 @@ export function homeApi(userId: string): HomeApi {
   const part = <T>(q: PromiseLike<{ data: any; error: any }>) => Promise.resolve(q).then(r => { if (r.error) throw r.error; return r.data as T }).catch(e => { console.error('home: a part did not load', e); return null })
   return {
     async load(today) {
-      const [base, tasks, goals, blocks, waiting] = await Promise.all([
+      const [base, tasks, goals, blocks, waiting, week] = await Promise.all([
         phone.load(today),
         part<Task[]>(db.from('tasks').select('*').eq('user_id', userId).neq('status', 'done')),
         part<Goal[]>(db.from('goals').select('*').eq('user_id', userId).order('is_domino_goal', { ascending: false })),
         part<PlannerBlock[]>(db.from('planner_blocks').select('*').eq('user_id', userId).eq('block_date', today).order('start_slot')),
         db.from('inbound_signals').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('status', 'backfill').then(r => r.count ?? 0, () => 0),
+        part<{ next_period_priorities: string | null } | null>(db.from('journal_entries').select('next_period_priorities').eq('user_id', userId).eq('entry_type', 'weekly').eq('entry_date', addDays(weekOf(today)[0], -7)).maybeSingle()),
       ])
-      return { ...base, tasks, goals, blocks, waiting }
+      return { ...base, tasks, goals, blocks, waiting, picked: week?.next_period_priorities?.trim() ?? '' }
     },
     sort: phone.sort,
     habit: async (id, date, done) => { await toggleHabitLog(userId, id, date, done) },

@@ -5,6 +5,8 @@ import { checkEmail, checkPhones } from '@/lib/phone/devices'
 import { addDays, ADJUSTMENT } from '@/lib/phone/compute'
 import { eveningText } from '@/lib/phone/evening'
 import { stravaConfigured, StravaRefused } from '@/lib/fitness/strava'
+import { storyText, storyWeek, weekStory } from '@/lib/story/compute'
+import { loadWeek } from '@/lib/story/load'
 import { pullStreams, syncStrava } from '@/lib/fitness/sync'
 
 export const maxDuration = 60
@@ -162,7 +164,11 @@ async function processUser(admin: Admin, s: Record<string, unknown>, chatId: str
   }
 
   if (doWeekly) {
-    // ── Weekly Review prompt ──
+    // ── The story of the week, then the review prompt. A story that fails never holds the review up. ──
+    try {
+      const story = storyText(weekStory(await loadWeek(admin, s.user_id as string, storyWeek(ymd), ymd)), `${APP_URL}/week`, escapeHtml)
+      if (story) await sendMessage(chatId, story)
+    } catch (e) { console.error('week story failed', e) }
     await sendMessage(chatId,
       '🧭 <b>Weekly Review time</b>\nGet Clear → Get Current → Get Creative.\n\nProcess your inbox to zero, review next actions, waiting-fors, and projects, then revisit Someday/Maybe.\n\n👉 ' + APP_URL + '/plan/review')
     await admin.from('notification_settings').update({ last_weekly_sent: ymd }).eq('user_id', s.user_id)

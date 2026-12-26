@@ -1,5 +1,5 @@
 // The one list of pages, used by the side menu and by search.
-import { Activity, BookOpen, Brain, Calendar, CheckCircle2, Database, Dumbbell, FolderKanban, Home, Library, Settings, Sparkles, Target, Timer, Trophy, Users, Wallet, type LucideIcon } from 'lucide-react'
+import { Activity, BookOpen, Brain, Calendar, CheckCircle2, Database, Dumbbell, FolderKanban, Home, Library, Play, Settings, Sparkles, Target, Timer, Trophy, Users, Wallet, type LucideIcon } from 'lucide-react'
 
 export type NavItem = { label: string; href: string; icon: LucideIcon; keywords?: string }
 export const NAV: { title: string | null; items: NavItem[] }[] = [
@@ -16,6 +16,7 @@ export const NAV: { title: string | null; items: NavItem[] }[] = [
     { label: 'Journals', href: '/journal', icon: BookOpen },
   ] },
   { title: 'Bigger picture', items: [
+    { label: 'Your week', href: '/week', icon: Play, keywords: 'weekly story summary look back' },
     { label: 'Goals', href: '/goals', icon: Target },
     { label: 'Projects', href: '/projects', icon: FolderKanban },
     { label: 'Second Brain', href: '/second-brain', icon: Database, keywords: 'notes' },

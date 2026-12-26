@@ -27,7 +27,7 @@ export async function GET() {
     supabase.from('habit_logs').select('habit_id,log_date,completed').eq('user_id', userId).gte('log_date', since30),
     supabase.from('goals').select('title,progress_pct,status').eq('user_id', userId),
     supabase.from('finance_categories').select('id,name,monthly_budget,kind').eq('user_id', userId).eq('is_archived', false),
-    supabase.from('journal_entries').select('entry_date,reflection,created_at').eq('user_id', userId).gte('entry_date', since30).order('entry_date', { ascending: false }).limit(10),
+    supabase.from('journal_entries').select('entry_date,reflection,created_at').eq('user_id', userId).eq('entry_type', 'daily').gte('entry_date', since30).order('entry_date', { ascending: false }).limit(10),
   ])
 
   const sessions = (sessRes.data || []) as { duration_minutes: number | null; started_at: string; session_date: string | null; deep_work_pct: number | null }[]
