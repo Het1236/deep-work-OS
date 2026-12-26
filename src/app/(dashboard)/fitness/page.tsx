@@ -98,7 +98,7 @@ export default function FitnessPage() {
       ) : tab === 'stats' ? (
         <StatsTab userId={userId} program={program} />
       ) : tab === 'runs' ? (
-        <RunsTab userId={userId} />
+        <RunsTab userId={userId} onGoHistory={() => setTab('workouts')} />
       ) : tab === 'plan' ? (
         <MealPlanTab userId={userId} targets={targets} onLogged={loadAll} />
       ) : tab === 'today' ? (

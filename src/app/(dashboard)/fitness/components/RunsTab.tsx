@@ -3,14 +3,16 @@
 // Runs: Strava connect + sync, manual entry, and the run log.
 
 import { useState, useEffect, useCallback } from 'react'
-import { Footprints, RefreshCw, Link2, Plus, Trash2, Loader2, Check, X, Heart, Mountain, Settings, Activity } from 'lucide-react'
+import { Footprints, RefreshCw, Link2, Plus, Trash2, Loader2, Check, X, Heart, Mountain, Settings, Activity, Dumbbell } from 'lucide-react'
 import { getRuns, createRun, deleteRun } from '@/lib/fitness/data'
 import { formatPace, formatDuration, paceSecPerKm, km } from '@/lib/fitness/stats'
-import type { Run, RunType } from '@/lib/types'
+import { getWorkouts } from '@/lib/data'
+import type { Run, RunType, Workout } from '@/lib/types'
 
 const RUN_TYPES: RunType[] = ['easy', 'long', 'tempo', 'interval', 'recovery', 'strides']
 
-export default function RunsTab({ userId }: { userId: string }) {
+export default function RunsTab({ userId, onGoHistory }: { userId: string; onGoHistory: () => void }) {
+  const [gym, setGym] = useState<Workout[]>([])
   const [runs, setRuns] = useState<Run[]>([])
   const [status, setStatus] = useState<{ configured: boolean; connected: boolean; lastSyncedAt: string | null; lastError?: string | null } | null>(null)
   const [loading, setLoading] = useState(true)
@@ -23,11 +25,12 @@ export default function RunsTab({ userId }: { userId: string }) {
   const load = useCallback(async () => {
     if (!userId) return
     setLoading(true)
-    const [r, s] = await Promise.all([
+    const [r, s, g] = await Promise.all([
       getRuns(userId),
       fetch('/api/strava/status').then(res => res.json()).catch(() => ({ configured: false, connected: false, lastSyncedAt: null })),
+      getWorkouts(userId, 4),
     ])
-    setRuns(r); setStatus(s); setLoading(false)
+    setGym(g); setRuns(r); setStatus(s); setLoading(false)
   }, [userId])
 
   useEffect(() => { load() }, [load])
@@ -129,6 +132,27 @@ export default function RunsTab({ userId }: { userId: string }) {
       </div>
 
       {adding && <ManualRun userId={userId} onSaved={() => { setAdding(false); load() }} onCancel={() => setAdding(false)} />}
+
+      {!loading && gym.length > 0 && (
+        <div className="ft-card ft-pad">
+          <h3 className="ft-card-title"><Dumbbell size={15} /> Latest gym sessions</h3>
+          <div className="ft-runlist">
+            {gym.map(w => (
+              <div key={w.id} className="ft-run">
+                <div className="ft-run-main">
+                  <div className="ft-run-top"><span className="ft-run-name">{w.title}</span></div>
+                  <div className="ft-run-meta">
+                    {new Date(w.started_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                    {w.duration_seconds ? ` · ${formatDuration(w.duration_seconds)}` : ''}
+                    {w.workout_sets?.length ? ` · ${w.workout_sets.length} sets` : ''}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <button className="ft-btn" style={{ marginTop: 12 }} onClick={onGoHistory}>See all gym sessions</button>
+        </div>
+      )}
 
       {loading ? (
         <div className="ft-loading"><Loader2 size={20} className="ft-spin" /> Loading runs…</div>

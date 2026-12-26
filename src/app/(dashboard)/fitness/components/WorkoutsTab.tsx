@@ -205,7 +205,7 @@ export default function WorkoutsTab({ userId }: { userId: string }) {
                                   {s.weight_kg != null && s.reps != null
                                     ? `${s.weight_kg}kg × ${s.reps}`
                                     : s.duration_seconds != null
-                                      ? `${Math.round(s.duration_seconds / 60)}min`
+                                      ? s.duration_seconds < 120 ? `${s.duration_seconds}s` : `${Math.round(s.duration_seconds / 60)}min`
                                       : s.reps != null ? `× ${s.reps}` : '—'}
                                 </span>
                               ))}
