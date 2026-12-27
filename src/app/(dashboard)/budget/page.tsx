@@ -77,8 +77,7 @@ export default function BudgetPage() {
     <div className="bg-page">
       <div className="bg-header animate-fade-in">
         <div>
-          <div className="text-subheading">MONEY PROTOCOL</div>
-          <h1 className="text-display">Budget Tracker</h1>
+          <h1 className="page-title">Budget</h1>
         </div>
         <div className="bg-month-switcher">
           <button className="bg-icon-btn" title="Previous month" onClick={() => setRefMonth(m => shiftMonth(m, -1))}><ChevronLeft size={18} /></button>

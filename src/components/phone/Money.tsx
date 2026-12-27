@@ -1,7 +1,7 @@
 'use client'
 import { useMemo, useRef, useState } from 'react'
 import { allowance, entries, exact, niceDate, payCards, payee, repeats, rupees, toneOf, weekBars, type PayCard } from '@/lib/phone/compute'
-import { payeeKey, payeesToSort } from '@/lib/payees'
+import { payeeKey, payeesToSort, keptLoose, looseToSort } from '@/lib/payees'
 import { Icon } from './icons'
 import { EntryRow } from './Ledger'
 import { ago, isQuiet, Missing, Screen, usePh } from './ui'
@@ -49,7 +49,7 @@ export default function Money() {
   const v = useMemo(() => m && {
     a: allowance(m.cats, m.wallets, m.txns, data.today), bars: weekBars(m.txns, data.today),
     cards: payCards(m.review, m.txns, m.cats), latest: entries(m.txns, m.cats, '', '').slice(0, 4), soon: repeats(m.txns, data.today),
-    sortable: payeesToSort(m.txns, m.cats, m.rules),
+    sortable: [...payeesToSort(m.txns, m.cats, m.rules), ...looseToSort(m.txns, m.cats, keptLoose())],
   }, [m, data.today])
   if (!m || !v) return <Screen tabbed ground="var(--gm)" ox="32%"><h1 className="ph-serif" style={{ fontSize: 42 }}>Money</h1><Missing what="Your money" /></Screen>
 
@@ -93,7 +93,7 @@ export default function Money() {
       ) : gone.length > 0 ? <div className="ph-sorted ph-pop"><Icon n="check" s={42} w={2.6} />Every payment is sorted</div> : null}
 
       {v.sortable.length > 0 && <button type="button" className="ph-card ph-row" style={{ width: '100%', textAlign: 'left' }} onClick={() => go('payees')}>
-        <span className="ph-grow1"><b style={{ display: 'block' }}>{v.sortable.length === 1 ? 'One payee' : `${v.sortable.length} payees`} to name</b><span className="ph-mu" style={{ fontSize: 15 }}>Sorts {v.sortable.reduce((s, p) => s + p.unsorted.length, 0)} payments that have no real category</span></span>
+        <span className="ph-grow1"><b style={{ display: 'block' }}>{v.sortable.reduce((s, p) => s + p.unsorted.length, 0)} payments to sort</b><span className="ph-mu" style={{ fontSize: 15 }}>One tap files everything paid to the same person</span></span>
         <Icon n="pen" s={20} />
       </button>}
 

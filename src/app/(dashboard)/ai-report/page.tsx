@@ -244,7 +244,7 @@ export default function AIReportPage() {
                 &ldquo;{report.weekSummary}&rdquo;
               </p>
               {generatedAt && (
-                <p style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)', marginTop: '12px' }}>
+                <p style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)', marginTop: '12px' }}>
                   Generated {new Date(generatedAt).toLocaleString()}
                 </p>
               )}
@@ -343,7 +343,7 @@ export default function AIReportPage() {
         .drip-bar-label { font-size: 0.8125rem; color: var(--text-secondary); min-width: 90px; }
         .drip-bar-track { flex: 1; height: 8px; background: var(--bg-hover); border-radius: var(--radius-full); overflow: hidden; }
         .drip-bar-fill { height: 100%; border-radius: var(--radius-full); transition: width 0.8s ease; }
-        .drip-bar-pct { font-size: 0.75rem; color: var(--text-tertiary); min-width: 35px; text-align: right; }
+        .drip-bar-pct { font-size: 0.8125rem; color: var(--text-tertiary); min-width: 35px; text-align: right; }
         .insights { display: flex; flex-direction: column; gap: var(--space-lg); }
         .insight-item { display: flex; gap: var(--space-md); font-size: 0.875rem; color: var(--text-secondary); line-height: 1.5; }
         .insight-item strong { color: var(--text-primary); }

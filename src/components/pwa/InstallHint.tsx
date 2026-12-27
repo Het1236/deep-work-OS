@@ -41,9 +41,9 @@ export default function InstallHint() {
   }
 
   return (
-    <div style={{
+    <div className="install-hint" style={{
       position: 'fixed', bottom: 16, left: 16, right: 16, zIndex: 9998, maxWidth: 480, margin: '0 auto',
-      background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: 12,
+      background: 'var(--bg-elevated)', border: '1px solid var(--border-default)', borderRadius: 24,
       padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 10, boxShadow: '0 8px 32px rgba(0,0,0,0.4)',
     }}>
       <div style={{ flex: 1, fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>
@@ -54,9 +54,9 @@ export default function InstallHint() {
         )}
       </div>
       {!isIOS && deferred && (
-        <button onClick={install} style={{ background: 'var(--primary-gradient)', color: '#0a0a0a', border: 'none', borderRadius: 8, padding: '6px 12px', fontWeight: 600, fontSize: '0.75rem', cursor: 'pointer' }}>Install</button>
+        <button onClick={install} style={{ background: 'var(--primary-gradient)', color: 'var(--on-accent)', border: 'none', borderRadius: 22, minHeight: 44, padding: '6px 18px', fontWeight: 600, fontSize: '0.8125rem', cursor: 'pointer' }}>Install</button>
       )}
-      <button onClick={dismiss} aria-label="Dismiss" style={{ background: 'none', border: 'none', color: 'var(--text-tertiary)', cursor: 'pointer', display: 'flex' }}><X size={16} /></button>
+      <button onClick={dismiss} aria-label="Dismiss" style={{ background: 'none', border: 'none', color: 'var(--text-tertiary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', width: 44, height: 44 }}><X size={16} /></button>
     </div>
   )
 }

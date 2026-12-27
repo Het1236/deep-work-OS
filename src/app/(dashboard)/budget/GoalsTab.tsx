@@ -97,7 +97,7 @@ export default function GoalsTab({
                     style={{ background: g.is_achieved ? 'var(--status-success)' : (g.color || 'var(--primary-gradient)') }}
                   />
                 </div>
-                <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>
+                <div style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)' }}>
                   {g.remaining > 0 ? `${formatINR(g.remaining)} to go` : 'Fully funded 🎉'}
                 </div>
 

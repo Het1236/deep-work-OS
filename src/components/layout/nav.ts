@@ -1,7 +1,7 @@
-// The one list of pages, used by the side menu and by search.
-import { Activity, BookOpen, Brain, Calendar, CheckCircle2, Database, Dumbbell, FolderKanban, Home, Library, Play, Settings, Sparkles, Target, Timer, Trophy, Users, Wallet, type LucideIcon } from 'lucide-react'
+// The one list of pages, used by the side menu and by search. searchOnly keeps a page out of the menu.
+import { BookOpen, Calendar, CheckCircle2, Database, Dumbbell, FolderKanban, Home, Library, Play, Settings, Sparkles, Target, Timer, TrendingUp, Users, Wallet, type LucideIcon } from 'lucide-react'
 
-export type NavItem = { label: string; href: string; icon: LucideIcon; keywords?: string }
+export type NavItem = { label: string; href: string; icon: LucideIcon; keywords?: string; searchOnly?: boolean }
 export const NAV: { title: string | null; items: NavItem[] }[] = [
   { title: null, items: [
     { label: 'Home', href: '/', icon: Home, keywords: 'dashboard' },
@@ -20,13 +20,11 @@ export const NAV: { title: string | null; items: NavItem[] }[] = [
     { label: 'Goals', href: '/goals', icon: Target },
     { label: 'Projects', href: '/projects', icon: FolderKanban },
     { label: 'Second Brain', href: '/second-brain', icon: Database, keywords: 'notes' },
-    { label: 'Life Insights', href: '/life', icon: Activity, keywords: 'score correlations timeline' },
-    { label: 'Scoreboard', href: '/scoreboard', icon: Trophy },
-    { label: 'Evolution', href: '/evolution', icon: Brain },
+    { label: 'Progress', href: '/progress', icon: TrendingUp, keywords: 'life insights score scoreboard evolution level badges xp focus hours patterns' },
     { label: 'AI Reports', href: '/ai-report', icon: Sparkles },
   ] },
   { title: 'More', items: [
-    { label: 'Group', href: '/group', icon: Users },
+    { label: 'Group', href: '/group', icon: Users, searchOnly: true },
     { label: 'Settings', href: '/settings', icon: Settings, keywords: 'telegram connect profile' },
   ] },
 ]

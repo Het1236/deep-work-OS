@@ -65,7 +65,7 @@ export default function PhoneApp({ api }: { api: PhoneApi }) {
     return () => { clearInterval(t); events.forEach(e => window.removeEventListener(e, wake)); document.removeEventListener('visibilitychange', wake) }
   }, [refresh])
 
-  const say = useCallback<Ph['say']>((text, action) => { clearTimeout(timer.current); setToast({ text, action }); timer.current = setTimeout(() => setToast(null), 3200) }, [])
+  const say = useCallback<Ph['say']>((text, action) => { clearTimeout(timer.current); setToast({ text, action }); timer.current = setTimeout(() => setToast(null), action ? 8000 : 3200) }, [])
   const run = useCallback<Ph['run']>(async (job, done) => {
     try { await job() } catch (e) { console.error(e); say(isOffline(e) ? 'No internet. Nothing was changed' : (e as Error)?.message || 'That did not work. Try again'); return false }
     if (done) say(done)
@@ -155,7 +155,7 @@ export default function PhoneApp({ api }: { api: PhoneApi }) {
           {at.cap && <Capture close={closeCap} mode={at.cap === 'open' ? null : at.cap} shared={shared} />}
         </PhContext.Provider>
       )}
-      {toast && <div key={toast.text} className="ph-toast ph-pop" role="status">{toast.text}{toast.action && <button type="button" onClick={toast.action.run}>{toast.action.label}</button>}</div>}
+      {toast && <div key={toast.text} className="ph-toast ph-pop" role="status">{toast.text}{toast.action && <button type="button" onClick={() => { setToast(null); toast.action!.run() }}>{toast.action.label}</button>}</div>}
     </div>
   )
 }

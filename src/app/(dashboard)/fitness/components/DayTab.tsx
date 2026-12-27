@@ -3,6 +3,7 @@
 // Today and tomorrow, hour by hour. The timeline is derived by buildDayPlan()
 // from schedule primitives — nothing here is hand-authored per day.
 
+import Link from 'next/link'
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import {
   Loader2, AlertTriangle, Check, X, Sparkles, RefreshCw, Utensils,
@@ -234,6 +235,7 @@ export default function DayTab({ userId }: { userId: string }) {
                   )}
                   {b.conflict && <div className="ft-tlconflict"><AlertTriangle size={12} /> {b.conflict}</div>}
                 </div>
+                {b.kind === 'lift' && which === 'today' && <Link href="/fitness/session" className="ft-btn ft-btn--accent">Start</Link>}
                 {b.kind === 'meal' && (
                   <div className="ft-tlactions">
                     <button className="ft-mini" onClick={() => setSwapping(b)} title="Swap meal"><ChevronRight size={14} /></button>

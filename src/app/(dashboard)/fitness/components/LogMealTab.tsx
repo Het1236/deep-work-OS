@@ -112,7 +112,7 @@ export default function LogMealTab({ userId, onLogged }: {
 
   return (
     <div className="ft-log">
-      {justSaved && <div className="ft-saved"><Check size={15} /> Meal logged — check Today.</div>}
+      {justSaved && <div className="ft-saved"><Check size={15} /> Meal logged. It is under Eaten today.</div>}
 
       <div className="ft-modes">
         <button className={`ft-chip${mode === 'photo' ? ' on' : ''}`} onClick={() => setMode('photo')}><Camera size={14} /> Photo</button>

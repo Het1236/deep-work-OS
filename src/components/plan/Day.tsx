@@ -32,6 +32,14 @@ export default function Day({ api, data, date, today, busy, go, add, done, edit,
   ])
   const usual = columns(stripEvents(routine, []).events.map(e => ({ title: e.title, sub: e.sub, tone: e.tone as string, start: e.start * 2, end: e.end * 2 })).filter(e => e.end > from).map(e => ({ ...e, start: Math.max(from, e.start) })))
   const slotAt = (y: number) => Math.min(47, Math.max(from, from + Math.floor((y - board.current!.getBoundingClientRect().top) / SLOT)))
+  const moved = (b: PlannerBlock, y: number) => {
+    if (!drag || drag.id !== b.id) return null
+    const by = Math.round((y - drag.y) / SLOT)
+    if (!by && !drag.moved) return null
+    if (drag.resize) return { start: b.start_slot, end: Math.min(48, Math.max(b.start_slot + 1, b.end_slot + by)) }
+    const f = fit(Math.max(from, b.start_slot + by), b.end_slot - b.start_slot)
+    return { start: f.start_slot, end: f.end_slot }
+  }
   const box = (e: { start: number; end: number; col: number; cols: number; tone: string }) => ({ top: (e.start - from) * SLOT, height: Math.max(20, (e.end - e.start) * SLOT - 3), left: `${e.col / e.cols * 100}%`, width: `calc(${100 / e.cols}% - 4px)`, '--t': `var(--${e.tone})` }) as React.CSSProperties
   const draft = (slot: number) => block({ block_date: date, ...fit(slot, 2), title: '', task_id: null, project_id: null, block_type: 'deep_work' })
   const put = (t: Task, slot: number) => { setPlacing(null); setCarry(null); setGhost(null); place(t, slot) }
@@ -98,14 +106,17 @@ export default function Day({ api, data, date, today, busy, go, add, done, edit,
                   setDrag({ id: b.id, y: p.clientY, start: b.start_slot, end: b.end_slot, resize: (p.target as HTMLElement).tagName === 'I', moved: false })
                 }}
                 onPointerMove={p => {
-                  if (!b || !drag || drag.id !== b.id) return
-                  const by = Math.round((p.clientY - drag.y) / SLOT)
-                  if (!by && !drag.moved) return
+                  const next = b && moved(b, p.clientY)
+                  if (!next) return
                   dragged.current = true
-                  const next = drag.resize ? { start: b.start_slot, end: Math.min(48, Math.max(b.start_slot + 1, b.end_slot + by)) } : (() => { const f = fit(Math.max(from, b.start_slot + by), b.end_slot - b.start_slot); return { start: f.start_slot, end: f.end_slot } })()
-                  setDrag({ ...drag, ...next, moved: true })
+                  setDrag({ ...drag!, ...next, moved: true })
                 }}
-                onPointerUp={() => { if (b && drag?.moved && (drag.start !== b.start_slot || drag.end !== b.end_slot)) move(b, drag.start, drag.end); setDrag(null) }} onPointerCancel={() => setDrag(null)}
+                onPointerUp={p => {
+                  // Worked out from where the mouse was let go, so a quick release does not use an older position.
+                  const next = b && moved(b, p.clientY)
+                  if (b && next && (next.start !== b.start_slot || next.end !== b.end_slot)) { dragged.current = true; move(b, next.start, next.end) }
+                  setDrag(null)
+                }} onPointerCancel={() => setDrag(null)}
                 onClick={c => { c.stopPropagation(); if (placing) return put(placing, slotAt(c.clientY)); if (b && !dragged.current) block(b) }}>
                 <b>{e.title}</b><small>{clock(e.start / 2)} to {e.end === 48 ? 'midnight' : clock(e.end / 2)}</small>{b && <i aria-hidden="true" />}
               </button>

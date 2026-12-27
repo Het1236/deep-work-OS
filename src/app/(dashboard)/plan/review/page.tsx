@@ -1,6 +1,7 @@
 'use client'
 
 import { localYmd } from '@/lib/nutrition'
+import { addDays } from '@/lib/phone/compute'
 import {
   Sparkles, Inbox, Zap, Hourglass, CalendarDays, FolderKanban, Cloud,
   Compass, Check, ArrowRight, Loader2, Plus, X, AlertTriangle, PartyPopper,
@@ -28,6 +29,8 @@ export default function WeeklyReviewPage() {
   const [projects, setProjects] = useState<Project[]>([])
   const [areas, setAreas] = useState<AreaOfFocus[]>([])
   const [done, setDone] = useState<Record<string, boolean>>({})
+  // Ticks are kept for this week on this device, so opening a step and coming back does not clear them.
+  const kept = `lifeos.review.${addDays(localYmd(), -new Date().getDay())}`
   const [newArea, setNewArea] = useState('')
 
   const load = useCallback(async () => {
@@ -40,8 +43,9 @@ export default function WeeklyReviewPage() {
     setInbox(ib); setWaiting(wf); setSomeday(sm); setCalendar(cal)
     setProjects(proj.filter(p => p.status === 'active' || p.status === 'upcoming'))
     setAreas(ar)
+    try { setDone(JSON.parse(localStorage.getItem(kept) ?? '{}')) } catch { /* start fresh */ }
     setLoading(false)
-  }, [userId])
+  }, [userId, kept])
 
   useEffect(() => { load() }, [userId]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -92,8 +96,7 @@ export default function WeeklyReviewPage() {
   return (
     <div className="wr-wrap">
       <header className="wr-head">
-        <h1 className="wr-title"><Sparkles size={20} /> Weekly Review</h1>
-        <p className="wr-sub">The master key to a trusted system. Walk each step — get clear, get current, get creative.</p>
+        <h1 className="page-title">Weekly Review</h1>
         <div className="wr-progress">
           <div className="wr-progress-bar"><div className="wr-progress-fill" style={{ width: `${(doneCount / totalSteps) * 100}%` }} /></div>
           <span className="wr-progress-txt">{doneCount}/{totalSteps}</span>
@@ -101,7 +104,7 @@ export default function WeeklyReviewPage() {
       </header>
 
       {allDone && (
-        <div className="wr-celebrate"><PartyPopper size={18} /> Review complete — your system is current and trusted. See you next week.</div>
+        <div className="wr-celebrate"><PartyPopper size={18} /> Review done. See you next week.</div>
       )}
 
       {sections.map(sec => {
@@ -115,7 +118,7 @@ export default function WeeklyReviewPage() {
                 const checked = !!done[step.key]
                 return (
                   <div key={step.key} className={`wr-step${checked ? ' wr-step--done' : ''}`}>
-                    <button className={`wr-check${checked ? ' on' : ''}`} onClick={() => setDone(d => ({ ...d, [step.key]: !d[step.key] }))} aria-label="toggle">
+                    <button className={`wr-check${checked ? ' on' : ''}`} onClick={() => { const next = { ...done, [step.key]: !done[step.key] }; setDone(next); try { localStorage.setItem(kept, JSON.stringify(next)) } catch { /* private window */ } }} aria-pressed={checked} aria-label={step.label}>
                       {checked && <Check size={14} />}
                     </button>
                     <div className="wr-step-main">
@@ -180,7 +183,7 @@ function WrStyles() {
       .wr-progress { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
       .wr-progress-bar { flex: 1; height: 7px; border-radius: 4px; background: rgba(255,255,255,0.08); overflow: hidden; }
       .wr-progress-fill { height: 100%; background: var(--primary-gradient, var(--accent)); transition: width .3s ease; }
-      .wr-progress-txt { font-size: 0.75rem; color: var(--text-tertiary); font-weight: 600; font-variant-numeric: tabular-nums; }
+      .wr-progress-txt { font-size: 0.8125rem; color: var(--text-tertiary); font-weight: 600; font-variant-numeric: tabular-nums; }
 
       .wr-celebrate { display: flex; align-items: center; gap: 9px; padding: 13px 16px; border-radius: 11px; margin-bottom: 20px; font-size: 0.875rem; font-weight: 500;
         color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 26%, transparent); }
@@ -188,39 +191,39 @@ function WrStyles() {
       .wr-section { margin-bottom: 24px; }
       .wr-section-title { display: flex; align-items: center; gap: 8px; font-size: 1rem; font-weight: 700; color: var(--text-primary); margin-bottom: 12px; }
       .wr-section-title svg { color: var(--accent); }
-      .wr-h { font-size: 0.68rem; font-weight: 500; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; }
+      .wr-h { font-size: 0.8125rem; font-weight: 500; color: var(--text-tertiary); }
       .wr-steps { display: flex; flex-direction: column; gap: 8px; }
       .wr-step { display: flex; align-items: center; gap: 12px; padding: 13px 15px; border-radius: 12px;
         border: 1px solid var(--nav-border, rgba(255,255,255,0.08)); background: var(--card-bg, rgba(255,255,255,0.02)); transition: all .15s; }
       .wr-step--done { opacity: 0.55; }
-      .wr-check { width: 26px; height: 26px; flex-shrink: 0; border-radius: 7px; cursor: pointer; display: flex; align-items: center; justify-content: center;
-        border: 1.5px solid var(--nav-border, rgba(255,255,255,0.18)); background: transparent; color: var(--on-accent); transition: all .15s; }
+      .wr-check { width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center;
+        border: 2px solid var(--text-tertiary); background: transparent; color: var(--on-accent); }
       .wr-check.on { background: var(--accent); border-color: var(--accent); }
       .wr-step-main { flex: 1; min-width: 0; }
       .wr-step-label { display: flex; align-items: center; gap: 7px; font-size: 0.875rem; font-weight: 600; color: var(--text-primary); flex-wrap: wrap; }
       .wr-step-label svg { color: var(--text-tertiary); }
-      .wr-step-hint { font-size: 0.76rem; color: var(--text-tertiary); margin-top: 3px; line-height: 1.4; }
-      .wr-pill { min-width: 18px; height: 18px; padding: 0 6px; border-radius: 9px; font-size: 0.68rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
+      .wr-step-hint { font-size: 0.8125rem; color: var(--text-tertiary); margin-top: 3px; line-height: 1.4; }
+      .wr-pill { min-width: 18px; height: 18px; padding: 0 6px; border-radius: 9px; font-size: 0.8125rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center;
         background: rgba(255,255,255,0.1); color: var(--text-secondary); }
       .wr-pill--warn { background: color-mix(in srgb, #f5a623 22%, transparent); color: #f5a623; }
-      .wr-go { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: 0.78rem; font-weight: 600; color: var(--accent); text-decoration: none;
+      .wr-go { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: 0.8125rem; font-weight: 600; color: var(--accent); text-decoration: none;
         padding: 6px 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--accent) 24%, transparent); transition: all .15s; }
       .wr-go:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 
-      .wr-areas-intro { font-size: 0.8rem; color: var(--text-tertiary); margin-bottom: 12px; }
+      .wr-areas-intro { font-size: 0.8125rem; color: var(--text-tertiary); margin-bottom: 12px; }
       .wr-areas { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
       .wr-area { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 9px; font-size: 0.82rem; color: var(--text-primary);
         border: 1px solid var(--nav-border, rgba(255,255,255,0.1)); background: rgba(255,255,255,0.02); }
       .wr-area-x { display: inline-flex; cursor: pointer; color: var(--text-tertiary); background: none; border: none; padding: 0; }
       .wr-area-x:hover { color: #ff6b6b; }
-      .wr-empty { font-size: 0.8rem; color: var(--text-tertiary); }
+      .wr-empty { font-size: 0.8125rem; color: var(--text-tertiary); }
       .wr-area-add { display: flex; gap: 8px; }
       .wr-input { flex: 1; padding: 9px 12px; border-radius: 9px; border: 1px solid var(--nav-border, rgba(255,255,255,0.1));
         background: var(--input-bg, rgba(0,0,0,0.18)); color: var(--text-primary); font-size: 0.85rem; outline: none; }
       .wr-input:focus { border-color: var(--accent); }
       .wr-addbtn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 9px; cursor: pointer; font-size: 0.82rem; font-weight: 600;
         background: var(--primary-gradient, var(--accent)); color: var(--on-accent); border: none; }
-      .wr-warn-note { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 0.8rem; color: #f5a623; }
+      .wr-warn-note { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 0.8125rem; color: #f5a623; }
 
       .wr-spin { animation: wrspin 1s linear infinite; }
       @keyframes wrspin { to { transform: rotate(360deg); } }

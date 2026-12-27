@@ -1,4 +1,5 @@
 // Every number the phone shows is worked out here, from real entries. Pure, tested in scripts/test-phone-screens.mts.
+import { likely } from '../payees.ts'
 import type { DayPlan, FinanceAccount, FinanceCategory, Habit, HabitLog, InboundSignal, Meal, Task, TimelineBlock, Transaction } from '../types.ts'
 import { provesHabit } from '../fitness/gym.ts'
 
@@ -90,15 +91,7 @@ export function payCards(review: InboundSignal[], txns: Transaction[], cats: Fin
     const tx = s.transaction_id ? byId.get(s.transaction_id) : undefined
     if (!tx || seen.has(tx.id) || (tx.type !== 'expense' && tx.type !== 'income')) return []
     seen.add(tx.id)
-    const score = new Map<string, number>()
-    for (const t of txns) {
-      if (t.id === tx.id || t.type !== tx.type || !t.category_id || t.note === ADJUSTMENT) continue
-      const near = Math.abs(Number(t.amount) - Number(tx.amount)) <= Math.max(10, Number(tx.amount) * .2)
-      const same = !!tx.merchant && t.merchant === tx.merchant
-      score.set(t.category_id, (score.get(t.category_id) ?? 0) + (same ? 50 : 0) + (near ? 3 : 0) + 1)
-    }
-    const choices = cats.filter(c => c.kind === tx.type && !c.is_archived && !/^(misc|other)$/i.test(c.name))
-      .sort((a, b) => (score.get(b.id) ?? 0) - (score.get(a.id) ?? 0) || a.sort_order - b.sort_order).slice(0, 3)
+    const choices = likely([tx], txns, cats)
     return [{ tx, choices, times: tx.merchant ? txns.filter(t => t.merchant === tx.merchant).length : 1 }]
   })
 }

@@ -35,7 +35,7 @@ export default function Sidebar() {
         {NAV.map(group => (
           <div key={group.title ?? 'main'} className="sb-group">
             {group.title && <div className="sb-group-title">{group.title}</div>}
-            {group.items.map(item => {
+            {group.items.filter(i => !i.searchOnly).map(item => {
               const Icon = item.icon
               const isActive = pathname === item.href
               return (
@@ -172,7 +172,7 @@ export default function Sidebar() {
           height: 18px;
           padding: 0 5px;
           border-radius: 9px;
-          font-size: 0.625rem;
+          font-size: 0.8125rem;
           font-weight: 700;
           display: inline-flex;
           align-items: center;

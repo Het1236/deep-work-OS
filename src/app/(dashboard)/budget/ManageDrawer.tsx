@@ -79,7 +79,7 @@ export default function ManageDrawer({
               <span className="bg-color-swatch" style={{ background: a.color || '#888' }} />
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: '0.875rem', color: 'var(--text-primary)' }}>{a.name}</div>
-                <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>{a.type} · opens at ₹{a.opening_balance}</div>
+                <div style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)' }}>{a.type} · opens at ₹{a.opening_balance}</div>
               </div>
               <input
                 className="bg-input" type="number" step="0.01" defaultValue={a.opening_balance}
@@ -113,7 +113,7 @@ export default function ManageDrawer({
         {/* Categories */}
         <div className="bg-manage-section">
           <div className="bg-section-label">Expense categories</div>
-          <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)', marginBottom: 8 }}>Set a monthly budget (₹), and tap 👨‍👩‍👧 to make a category count as <b>family</b> spend by default (e.g. Groceries).</div>
+          <div style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)', marginBottom: 8 }}>Set a monthly budget (₹), and tap 👨‍👩‍👧 to make a category count as <b>family</b> spend by default (e.g. Groceries).</div>
           {expenseCats.map(c => (
             <div className="bg-manage-row" key={c.id}>
               <span className="bg-color-swatch" style={{ background: c.color || '#888' }} />

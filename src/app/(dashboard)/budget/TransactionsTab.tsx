@@ -152,9 +152,9 @@ export default function TransactionsTab({
                         </div>
                       ) : null}
                       {effects.length === 0 ? (
-                        <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>No wallet movement recorded.</div>
+                        <div style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)' }}>No wallet movement recorded.</div>
                       ) : effects.map((e, i) => (
-                        <div key={i} style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <div key={i} style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                           <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{e.walletName}</span>
                           <span style={{ color: 'var(--text-tertiary)' }}>{formatINR(e.before)}</span>
                           <span style={{ color: 'var(--text-tertiary)' }}>→</span>

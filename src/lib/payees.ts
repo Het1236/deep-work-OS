@@ -63,3 +63,31 @@ export function allPayees(txns: Transaction[], cats: FinanceCategory[], rules: P
 // Those with something to sort. The one that clears the most payments comes first.
 export const payeesToSort = (txns: Transaction[], cats: FinanceCategory[], rules: PayeeRule[]) =>
   allPayees(txns, cats, rules).filter(p => p.unsorted.length).sort((a, b) => b.unsorted.length - a.unsorted.length || b.total - a.total)
+
+// Payments with no payee at all, like cash. Each one is sorted on its own, so its "payee" is just itself.
+export const looseToSort = (txns: Transaction[], cats: FinanceCategory[], kept: Set<string> = new Set()): Payee[] => {
+  const vague = vagueIds(cats)
+  return txns.filter(t => (t.type === 'expense' || t.type === 'income') && !t.merchant && !t.goal_id && t.note !== ADJUSTMENT && (!t.category_id || vague.has(t.category_id)) && !kept.has(t.id))
+    .sort((a, b) => b.txn_date.localeCompare(a.txn_date))
+    .map(t => ({ key: `one:${t.id}`, merchant: '', name: isRawNote(t.note) ? 'No name from the bank' : t.note!, label: '', nameless: false, type: t.type as Payee['type'], payments: [t], unsorted: [t], total: Number(t.amount), suggest: '' }))
+}
+
+export const isVague = (cats: FinanceCategory[], id: string) => vagueIds(cats).has(id)
+
+// The likeliest categories: what this payee was before, then what is paid in amounts like these, then what is used most.
+export function likely(targets: Pick<Transaction, 'id' | 'type' | 'amount' | 'merchant'>[], txns: Transaction[], cats: FinanceCategory[], n = 3): FinanceCategory[] {
+  const mine = new Set(targets.map(t => t.id)), score = new Map<string, number>(), type = targets[0]?.type
+  for (const t of txns) {
+    if (mine.has(t.id) || t.type !== type || !t.category_id || t.note === ADJUSTMENT) continue
+    const near = targets.filter(x => Math.abs(Number(t.amount) - Number(x.amount)) <= Math.max(10, Number(x.amount) * .2)).length
+    const same = targets.some(x => !!x.merchant && t.merchant === x.merchant)
+    score.set(t.category_id, (score.get(t.category_id) ?? 0) + (same ? 50 : 0) + near / targets.length * 3 + 1)
+  }
+  return cats.filter(c => c.kind === type && !c.is_archived && !VAGUE.test(c.name))
+    .sort((a, b) => (score.get(b.id) ?? 0) - (score.get(a.id) ?? 0) || a.sort_order - b.sort_order).slice(0, n)
+}
+
+// Loose payments left in Misc on purpose. Kept on this device, because the payment itself has nowhere to say so.
+const KEPT = 'lifeos-misc-on-purpose'
+export const keptLoose = (): Set<string> => { try { return new Set(JSON.parse(localStorage.getItem(KEPT) ?? '[]')) } catch { return new Set() } }
+export const keepLoose = (id: string, keep = true) => { const k = keptLoose(); if (keep) k.add(id); else k.delete(id); try { localStorage.setItem(KEPT, JSON.stringify([...k])) } catch { /* private window */ } }

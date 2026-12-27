@@ -81,7 +81,7 @@ export default function RecurringDrawer({
 
         <div className="bg-manage-section">
           <div className="bg-section-label">Active rules</div>
-          <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)', marginBottom: 8 }}>
+          <div style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)', marginBottom: 8 }}>
             Due entries are logged automatically each time you open Budget.
           </div>
           {rules.length === 0 && <div className="bg-empty" style={{ padding: '24px 0' }}><Repeat size={24} className="bg-empty-icon" /><br />No recurring rules yet.</div>}
@@ -91,7 +91,7 @@ export default function RecurringDrawer({
                 <div style={{ fontSize: '0.875rem', color: 'var(--text-primary)' }}>
                   {catMap.get(r.category_id || '')?.name || (r.type === 'income' ? 'Income' : 'Expense')} · {formatINR(r.amount)}
                 </div>
-                <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>
+                <div style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)' }}>
                   {r.frequency} · next {r.next_run}{r.account_id ? ` · ${acctMap.get(r.account_id)?.name}` : ''}
                 </div>
               </div>

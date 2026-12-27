@@ -17,7 +17,7 @@ const moneyTooltip = ({ active, payload, label }: any) => {
     <div style={{
       background: 'rgba(15,15,15,0.95)',
       border: '1px solid rgba(255,255,255,0.1)',
-      borderRadius: 10, padding: '10px 14px', fontSize: '0.75rem',
+      borderRadius: 10, padding: '10px 14px', fontSize: '0.8125rem',
       backdropFilter: 'blur(12px)',
     }}>
       {label && <div style={{ color: '#888', marginBottom: 4 }}>{label}</div>}
@@ -82,11 +82,11 @@ export default function OverviewTab({ overview, trends, userId, onChanged }: { o
           <div className="bg-card-subtitle">Where this month&apos;s spending went</div>
           <div style={{ display: 'flex', gap: 'var(--space-2xl)', marginTop: 12, flexWrap: 'wrap' }}>
             <div>
-              <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>🙋 You</div>
+              <div style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)' }}>🙋 You</div>
               <div className="text-mono" style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--status-danger)' }}>{formatINR(monthExpense)}</div>
             </div>
             <div>
-              <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>👨‍👩‍👧 Family</div>
+              <div style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)' }}>👨‍👩‍👧 Family</div>
               <div className="text-mono" style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--status-info)' }}>{formatINR(monthExpenseFamily)}</div>
             </div>
           </div>
@@ -94,7 +94,7 @@ export default function OverviewTab({ overview, trends, userId, onChanged }: { o
             <div style={{ width: `${selfPct}%`, background: 'var(--status-danger)' }} />
             <div style={{ width: `${100 - selfPct}%`, background: 'var(--status-info)' }} />
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.6875rem', color: 'var(--text-tertiary)', marginTop: 6 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8125rem', color: 'var(--text-tertiary)', marginTop: 6 }}>
             <span>{selfPct}% personal</span><span>{100 - selfPct}% family</span>
           </div>
         </div>
@@ -110,7 +110,7 @@ export default function OverviewTab({ overview, trends, userId, onChanged }: { o
               <XAxis dataKey="label" tick={{ fill: '#666', fontSize: 11 }} axisLine={false} tickLine={false} />
               <YAxis tick={{ fill: '#666', fontSize: 11 }} axisLine={false} tickLine={false} />
               <Tooltip content={moneyTooltip} cursor={{ fill: 'rgba(255,255,255,0.03)' }} />
-              <Legend wrapperStyle={{ fontSize: '0.75rem' }} />
+              <Legend wrapperStyle={{ fontSize: '0.8125rem' }} />
               <Bar dataKey="income" name="Income" fill="#4CAF7D" radius={[4, 4, 0, 0]} />
               <Bar dataKey="expense" name="Expense" fill="#E85D5D" radius={[4, 4, 0, 0]} />
             </BarChart>
@@ -161,7 +161,7 @@ export default function OverviewTab({ overview, trends, userId, onChanged }: { o
             {/* Legend */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 12 }}>
               {donutData.slice(0, 8).map(c => (
-                <span key={c.categoryId} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>
+                <span key={c.categoryId} style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: '0.8125rem', color: 'var(--text-tertiary)' }}>
                   <span style={{ width: 8, height: 8, borderRadius: 2, background: c.color }} />
                   {c.name}
                 </span>

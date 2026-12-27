@@ -175,8 +175,8 @@ export default function QuickCapture() {
           box-shadow: var(--shadow-glow);
         }
         .qc-title { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; color: var(--text-primary); }
-        .qc-sub { font-size: 0.75rem; color: var(--text-tertiary); margin-top: 1px; }
-        .qc-kbd { font-size: 0.625rem; color: var(--text-tertiary); border: 1px solid var(--border-default); border-radius: 5px; padding: 3px 6px; font-family: var(--font-mono); }
+        .qc-sub { font-size: 0.8125rem; color: var(--text-tertiary); margin-top: 1px; }
+        .qc-kbd { font-size: 0.8125rem; color: var(--text-tertiary); border: 1px solid var(--border-default); border-radius: 5px; padding: 3px 6px; font-family: var(--font-mono); }
         .qc-input-row { display: flex; align-items: center; gap: 12px; padding: 8px 18px 14px; }
         :global(.qc-spark) { color: var(--accent); flex-shrink: 0; }
         :global(.qc-spin) { color: var(--accent); animation: qcSpin 1s linear infinite; flex-shrink: 0; }
@@ -192,7 +192,7 @@ export default function QuickCapture() {
         .qc-error { display: flex; align-items: center; gap: 8px; padding: 12px 18px; font-size: 0.8125rem; color: var(--status-danger); border-top: 1px solid var(--border-subtle); }
         .qc-examples { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 18px 18px; }
         .qc-chip {
-          font-size: 0.75rem; color: var(--text-secondary);
+          font-size: 0.8125rem; color: var(--text-secondary);
           background: var(--bg-hover); border: 1px solid var(--border-subtle);
           border-radius: var(--radius-full); padding: 5px 11px; cursor: pointer;
           font-family: var(--font-sans); transition: all 0.15s ease;
@@ -200,9 +200,9 @@ export default function QuickCapture() {
         .qc-chip:hover { border-color: var(--accent); color: var(--accent); }
         .qc-history { border-top: 1px solid var(--border-subtle); padding: 10px 18px 14px; display: flex; flex-direction: column; gap: 8px; max-height: 40vh; overflow-y: auto; }
         .qc-hist-row { display: flex; align-items: center; gap: 10px; animation: qcRow 0.25s ease both; }
-        .qc-hist-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 0.6875rem; font-weight: 600; padding: 3px 8px; border-radius: var(--radius-full); flex-shrink: 0; }
+        .qc-hist-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8125rem; font-weight: 600; padding: 3px 8px; border-radius: var(--radius-full); flex-shrink: 0; }
         .qc-hist-detail { font-size: 0.8125rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .qc-keepgoing { font-size: 0.6875rem; color: var(--text-tertiary); padding-top: 2px; }
+        .qc-keepgoing { font-size: 0.8125rem; color: var(--text-tertiary); padding-top: 2px; }
         @keyframes qcFade { from { opacity: 0; } to { opacity: 1; } }
         @keyframes qcPop { from { opacity: 0; transform: translateY(-10px) scale(0.98); } to { opacity: 1; transform: none; } }
         @keyframes qcRow { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }

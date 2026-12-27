@@ -311,9 +311,9 @@ export default function OnboardingPage() {
             </p>
 
             <div className="xp-card card" style={{ background: 'rgba(150, 250, 194, 0.04)', border: '1px solid rgba(150, 250, 194, 0.2)', padding: '16px', margin: '24px auto', maxWidth: '300px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '0.6875rem', color: 'var(--text-secondary)', letterSpacing: '0.08em', fontWeight: 600 }}>INITIALIZATION REWARD</span>
+              <span style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', fontWeight: 600 }}>INITIALIZATION REWARD</span>
               <span style={{ fontSize: '2rem', fontWeight: 800, color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>+100 XP</span>
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)' }}>Awarded for completing Onboarding</span>
+              <span style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)' }}>Awarded for completing Onboarding</span>
             </div>
 
             <button 
@@ -363,8 +363,7 @@ export default function OnboardingPage() {
           margin-bottom: 24px;
         }
         .onboarding-steps-label {
-          font-size: 0.625rem; font-weight: 700; color: var(--accent);
-          letter-spacing: 0.1em; margin-top: 8px;
+          font-size: 0.8125rem; font-weight: 700; color: var(--accent); margin-top: 8px;
           font-family: var(--font-mono, monospace);
         }
         .step-content {
@@ -388,7 +387,7 @@ export default function OnboardingPage() {
           display: flex; flex-direction: column; gap: 6px;
         }
         .field-label {
-          font-size: 0.75rem; font-weight: 600; color: var(--text-secondary);
+          font-size: 0.8125rem; font-weight: 600; color: var(--text-secondary);
         }
         .button-group {
           display: flex; gap: 12px; margin-top: 32px;
@@ -417,7 +416,7 @@ export default function OnboardingPage() {
           width: 20px; height: 20px; border-radius: 5px;
           border: 1.5px solid rgba(255,255,255,0.15);
           display: flex; align-items: center; justify-content: center;
-          font-size: 0.75rem; color: var(--accent);
+          font-size: 0.8125rem; color: var(--accent);
           font-weight: 700;
         }
         .habit-item-card.active .habit-checkbox {
@@ -432,7 +431,7 @@ export default function OnboardingPage() {
           font-size: 0.875rem; font-weight: 600; color: #fff;
         }
         .habit-tag {
-          font-size: 0.6875rem; color: var(--text-tertiary);
+          font-size: 0.8125rem; color: var(--text-tertiary);
         }
       `}</style>
     </div>

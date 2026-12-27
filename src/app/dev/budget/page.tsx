@@ -10,18 +10,18 @@ import '../../(dashboard)/budget/budget.css'
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const Preview = dynamic(async () => {
   const q = new URLSearchParams(window.location.search), show = q.get('show') ?? 'payees'
-  const [{ sampleApi }, { PayeesPanel }, { default: Modal }, { default: Life }, { default: PasswordForm }, { localYmd }, { default: Fitness }] = await Promise.all([
+  const [{ sampleApi }, { PayeesPanel }, { default: Modal }, { Score: Life }, { default: PasswordForm }, { localYmd }, { default: Fitness }] = await Promise.all([
     import('@/lib/phone/sample'), import('../../(dashboard)/budget/PayeesCard'), import('../../(dashboard)/budget/TransactionModal'),
-    import('../../(dashboard)/life/page'), import('../../(dashboard)/settings/PasswordForm'), import('@/lib/nutrition'), import('../../(dashboard)/fitness/page')])
+    import('@/components/daily/Progress'), import('../../(dashboard)/settings/PasswordForm'), import('@/lib/nutrition'), import('../../(dashboard)/fitness/components/Fitness')])
   const api = sampleApi(), first = (await api.load(localYmd())).money!
   return function Preview() {
     const [m, setM] = useState(first)
     const reload = async () => setM((await api.load(localYmd())).money!)
-    if (show === 'life') return <Life />
+    if (show === 'life') return <div className="hm dy"><Life /></div>
     if (show === 'fitness') return <Fitness />
     if (show === 'password') return <div className="card" style={{ maxWidth: 420 }}><PasswordForm onChange={async c => c === 'right-one' ? null : 'The current password is not right.'} /></div>
     if (show === 'edit') return <Modal open onClose={() => {}} userId="sample" categories={m.cats} accounts={m.wallets} editing={m.txns.find(t => t.id === 'p1')} onSaved={() => {}} />
-    return <PayeesPanel txns={m.txns} rules={m.rules} categories={m.cats} onFile={async (...a) => { await api.fileAll(...a); await reload() }} onClose={() => {}} />
+    return <PayeesPanel txns={m.txns} rules={m.rules} categories={m.cats} onFile={async (...a) => { await api.fileAll(...a); await reload() }} onUnfile={async (...a) => { await api.unfile(...a); await reload() }} onClose={() => {}} />
   }
 }, { ssr: false })
 

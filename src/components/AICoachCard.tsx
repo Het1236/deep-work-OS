@@ -44,7 +44,7 @@ export default function AICoachCard() {
         </div>
         <div style={{ flex: 1 }}>
           <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '1rem', color: 'var(--text-primary)' }}>AI Coach</div>
-          <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>Daily intelligence digest</div>
+          <div style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)' }}>Daily intelligence digest</div>
         </div>
         <button
           className="btn btn-ghost btn-sm"
@@ -121,13 +121,13 @@ export default function AICoachCard() {
       )}
 
       <style jsx>{`
-        .coach-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 0.6875rem; font-weight: 600; padding: 4px 9px; border-radius: var(--radius-full); border: 1px solid transparent; }
+        .coach-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8125rem; font-weight: 600; padding: 4px 9px; border-radius: var(--radius-full); border: 1px solid transparent; }
         .coach-badge--warn { background: color-mix(in srgb, var(--status-danger) 12%, transparent); color: var(--status-danger); border-color: color-mix(in srgb, var(--status-danger) 25%, transparent); }
         .coach-badge--flame { background: color-mix(in srgb, var(--status-warning) 14%, transparent); color: var(--status-warning); border-color: color-mix(in srgb, var(--status-warning) 26%, transparent); }
         .coach-stat { background: var(--bg-hover); border-radius: var(--radius-md); padding: 10px 12px; }
-        .coach-stat-label { font-size: 0.625rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-tertiary); font-weight: 600; }
+        .coach-stat-label { font-size: 0.8125rem; color: var(--text-tertiary); font-weight: 600; }
         .coach-stat-val { font-size: 1.1rem; font-weight: 700; font-family: var(--font-mono); color: var(--text-primary); margin: 2px 0; }
-        .coach-stat-sub { font-size: 0.625rem; display: flex; align-items: center; gap: 3px; }
+        .coach-stat-sub { font-size: 0.8125rem; display: flex; align-items: center; gap: 3px; }
         :global(.ai-pulse) { color: var(--accent); animation: aiPulse 1.4s ease-in-out infinite; }
         @keyframes aiPulse { 0%,100% { opacity: 0.4; } 50% { opacity: 1; } }
         @keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }

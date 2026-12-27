@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
       { source: "/planner", destination: "/plan", permanent: false },
       { source: "/calendar", destination: "/plan?view=month", permanent: false },
       { source: "/gtd", destination: "/plan?view=lists", permanent: false },
+      { source: "/life", destination: "/progress", permanent: false },
+      { source: "/scoreboard", destination: "/progress", permanent: false },
+      { source: "/evolution", destination: "/progress", permanent: false },
       { source: "/gtd/review", destination: "/plan/review", permanent: false },
     ];
   },

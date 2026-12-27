@@ -214,7 +214,7 @@ async function syncAll(admin: Admin): Promise<string[]> {
       if (!(e instanceof StravaRefused) || a.last_error !== null) continue
       await admin.from('strava_accounts').update({ last_error: e.message }).eq('user_id', userId)
       const { data: p } = await admin.from('profiles').select('telegram_chat_id').eq('id', userId).maybeSingle()
-      if (p?.telegram_chat_id) await sendMessage(p.telegram_chat_id, `🔕 <b>Strava stopped sharing your workouts.</b> Open Runs and tap Connect Strava.\n\n👉 ${APP_URL}/fitness`)
+      if (p?.telegram_chat_id) await sendMessage(p.telegram_chat_id, `🔕 <b>Strava stopped sharing your workouts.</b> Open Runs and tap Connect Strava.\n\n👉 ${APP_URL}/fitness?tab=train&part=runs`)
     }
   }
   return synced

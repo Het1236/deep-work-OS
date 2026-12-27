@@ -78,6 +78,7 @@ export function sampleApi(): PhoneApi {
     focusStart: async () => { await net(); return 'sample-session' },
     focusEnd: async (_, minutes) => { await net(); focus = [...focus, { date: T, minutes }] },
     focusDrop: async () => { await net() },
+    unfile: async (before, rule) => { await net(); txns = txns.map(t => before.find(b => b.id === t.id) ?? t); rules = rules.filter(r => r.match !== before[0]?.merchant); if (rule) rules = [...rules, rule] },
     pastDay: async () => { await net(); return { meals: [], evening: { habits, logs: [...pastLogs], journal: yesterday, tasksDone: [], focus: [...focus], yesterday: null } } },
     closeDay: async (date, note, hs) => {
       await net()

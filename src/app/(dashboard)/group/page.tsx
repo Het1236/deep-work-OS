@@ -122,7 +122,7 @@ export default function GroupPage() {
               placeholder="Enter invite code (e.g. AUDEEP-2026)"
               value={joinCode}
               onChange={e => setJoinCode(e.target.value)}
-              style={{ marginBottom: '12px', textAlign: 'center', letterSpacing: '0.05em', fontSize: '1rem', fontWeight: 600 }}
+              style={{ marginBottom: '12px', textAlign: 'center', fontSize: '1rem', fontWeight: 600 }}
               required
             />
             {joinError && <p style={{ color: 'var(--status-danger)', fontSize: '0.8125rem', marginBottom: '12px', textAlign: 'center' }}>{joinError}</p>}
@@ -174,17 +174,17 @@ export default function GroupPage() {
         <div className="group-stat card">
           <Clock size={18} style={{ color: 'var(--accent)' }} />
           <div className="text-mono" style={{ fontSize: '1.5rem', fontWeight: 700 }}>{totalGroupHours.toFixed(1)}h</div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Total Group Hours</div>
+          <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>Total Group Hours</div>
         </div>
         <div className="group-stat card">
           <Flame size={18} style={{ color: 'var(--status-warning)' }} />
           <div className="text-mono" style={{ fontSize: '1.5rem', fontWeight: 700 }}>{bestStreak}d</div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Best Streak</div>
+          <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>Best Streak</div>
         </div>
         <div className="group-stat card">
           <Trophy size={18} style={{ color: 'var(--status-info)' }} />
           <div className="text-mono" style={{ fontSize: '1.5rem', fontWeight: 700 }}>{avgHours}h</div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Avg per Member</div>
+          <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)' }}>Avg per Member</div>
         </div>
       </div>
 
@@ -209,7 +209,7 @@ export default function GroupPage() {
                 <div className="lb-info">
                   <span className="lb-name">
                     {m.profile.display_name || m.profile.username || 'User'}
-                    {isMe && <span style={{ color: 'var(--accent)', fontSize: '0.6875rem', marginLeft: '6px' }}>(you)</span>}
+                    {isMe && <span style={{ color: 'var(--accent)', fontSize: '0.8125rem', marginLeft: '6px' }}>(you)</span>}
                   </span>
                   <span className="lb-sub">Level {level} · {m.profile.streak_current || 0}d streak</span>
                 </div>
@@ -227,7 +227,7 @@ export default function GroupPage() {
         .group-page { display: flex; flex-direction: column; gap: var(--space-xl); }
         .group-header { display: flex; align-items: center; justify-content: space-between; }
         .invite-code-row { display: flex; align-items: center; gap: var(--space-md); margin-top: var(--space-sm); }
-        .invite-code { font-size: 1.25rem; font-weight: 700; color: var(--accent); background: var(--accent-subtle); padding: var(--space-sm) var(--space-lg); border-radius: var(--radius-sm); letter-spacing: 0.05em; }
+        .invite-code { font-size: 1.25rem; font-weight: 700; color: var(--accent); background: var(--accent-subtle); padding: var(--space-sm) var(--space-lg); border-radius: var(--radius-sm); }
         .group-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-lg); }
         .group-stat { display: flex; flex-direction: column; align-items: center; gap: var(--space-sm); text-align: center; }
         .lb-rows { display: flex; flex-direction: column; gap: var(--space-sm); }
@@ -235,13 +235,13 @@ export default function GroupPage() {
         .lb-row:hover { background: var(--bg-hover); }
         .lb-row-first { background: var(--accent-subtle); }
         .lb-row-me { border-left: 2px solid var(--accent); }
-        .lb-rank { font-size: 0.75rem; color: var(--text-tertiary); width: 28px; }
+        .lb-rank { font-size: 0.8125rem; color: var(--text-tertiary); width: 28px; }
         .lb-row-first .lb-rank { color: var(--accent); font-weight: 700; }
         .lb-av { width: 32px; height: 32px; border-radius: var(--radius-full); background: var(--bg-surface); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 0.8125rem; color: var(--text-secondary); flex-shrink: 0; }
         .lb-av-first { background: var(--accent); color: var(--on-accent); }
         .lb-info { flex: 1; }
         .lb-name { font-size: 0.875rem; font-weight: 500; color: var(--text-primary); display: block; }
-        .lb-sub { font-size: 0.6875rem; color: var(--text-tertiary); }
+        .lb-sub { font-size: 0.8125rem; color: var(--text-tertiary); }
         .lb-hours { font-size: 0.875rem; font-weight: 600; color: var(--text-secondary); min-width: 40px; text-align: right; }
         .lb-row-first .lb-hours { color: var(--accent); }
         .lb-bar-wrap { width: 80px; height: 4px; background: var(--bg-hover); border-radius: var(--radius-full); overflow: hidden; }

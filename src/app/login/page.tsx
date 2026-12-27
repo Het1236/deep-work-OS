@@ -265,7 +265,7 @@ export default function LoginPage() {
           gap: var(--space-md);
           margin: var(--space-xl) 0;
           color: var(--text-tertiary);
-          font-size: 0.75rem;
+          font-size: 0.8125rem;
         }
 
         .auth-divider::before,

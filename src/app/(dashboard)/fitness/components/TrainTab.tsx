@@ -27,7 +27,7 @@ export default function TrainTab({
   const [editing, setEditing] = useState(false)
 
   if (!program) {
-    return <div className="ft-empty">No active programme. Your Block 1 split should have been seeded — reload, or check the database.</div>
+    return <div className="ft-empty">You have no training programme yet.</div>
   }
 
   const days = program.program_days || []

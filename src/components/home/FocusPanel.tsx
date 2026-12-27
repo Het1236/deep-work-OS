@@ -47,10 +47,10 @@ export default function FocusPanel({ focus, tasks, today, busy, said, onStart, o
   )
 }
 
-function Wrap({ recorded, tasks, busy, said, onBack, onSave, onDiscard }: { recorded: number; tasks: Task[]; busy: boolean; said: string; onBack: () => void; onSave: (w: WrapUp) => void; onDiscard: () => void }) {
+export function Wrap({ recorded, tasks, busy, said, words = '', done = [], onBack, onSave, onDiscard }: { words?: string; done?: string[]; recorded: number; tasks: Task[]; busy: boolean; said: string; onBack: () => void; onSave: (w: WrapUp) => void; onDiscard: () => void }) {
   const box = useRef<HTMLDialogElement>(null)
   const [minutes, setMinutes] = useState(String(recorded)), [intensity, setIntensity] = useState(10), [deepPct, setDeep] = useState(100)
-  const [notes, setNotes] = useState(''), [ids, setIds] = useState<string[]>([]), [sure, setSure] = useState(false)
+  const [notes, setNotes] = useState(words), [ids, setIds] = useState<string[]>(done), [sure, setSure] = useState(false)
   useEffect(() => { box.current?.showModal() }, [])
   const n = Math.round(Number(minutes)), fine = n >= 1 && n <= 600
   return (

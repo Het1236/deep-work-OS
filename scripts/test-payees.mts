@@ -1,9 +1,9 @@
 // Run: node scripts/test-payees.mts
-import { allPayees, isRawNote, payeesToSort } from '../src/lib/payees.ts'
+import { allPayees, isRawNote, likely, looseToSort, payeesToSort } from '../src/lib/payees.ts'
 import { lifeScore } from '../src/lib/life-score.ts'
 import { indiaClock, indiaDate } from '../src/lib/dates.ts'
 import { localYmd } from '../src/lib/nutrition.ts'
-import { filePayments } from '../src/lib/autolog/category.ts'
+import { filePayments, unfilePayments } from '../src/lib/autolog/category.ts'
 
 let failed = 0
 function eq(name: string, actual: unknown, expected: unknown) {
@@ -31,13 +31,21 @@ eq('money in and out stay apart', both.map(p => [p.type, p.suggest]).sort(), [['
 eq('all payees keeps sorted ones', allPayees(list, cats, []).some(p => p.merchant === 'xx3333'), true)
 eq('raw notes', ['a/c XX1111', 'XX1111', '', null, 'Chai', 'Petrol pump (XX1111)'].map(isRawNote), [true, true, true, true, false, false])
 
+const loose = [tx(null, 'misc', { id: 'c1', note: '' }), tx(null, null, { id: 'c2', note: 'Chai', txn_date: '2026-12-05' }), tx(null, 'food'), tx(null, 'misc', { type: 'lend' }), tx(null, 'misc', { note: 'Balance adjustment' }), tx(null, 'misc', { goal_id: 'g' }), tx('xx1111', 'misc')]
+eq('payments with no payee are listed one by one', looseToSort(loose, cats).map(p => [p.key, p.name]), [['one:c2', 'Chai'], ['one:c1', 'No name from the bank']])
+eq('one left in Misc on purpose is not asked again', looseToSort(loose, cats, new Set(['c1'])).map(p => p.key), ['one:c2'])
+const past = [tx('a', 'fuel', { amount: 500 }), tx('b', 'food'), tx('c', 'food'), tx('d', 'misc'), tx('e', 'old')]
+eq('what this payee was before comes first', likely([tx('a', 'misc')], past, cats).map(c => c.id), ['fuel', 'food'])
+eq('then what costs about the same; never Misc or closed', likely([tx('z', 'misc')], past, cats).map(c => c.id), ['food', 'fuel'])
+eq('income gets income categories', likely([tx('z', 'other', { type: 'income' })], past, cats).map(c => c.id), ['gift'])
+
 console.log('saving')
 function fake(missing = 0) {
   const log: any[] = []
   const from = (table: string) => {
     const q: any = { table }
     const p: any = {
-      update: (v: any) => { q.update = v; return p }, upsert: (v: any) => { q.upsert = v; return p }, eq: (k: string, v: any) => { q[k] = v; return p }, in: (k: string, v: any) => { q[k] = v; return p }, select: () => p,
+      update: (v: any) => { q.update = v; return p }, delete: () => { q.gone = true; return p }, upsert: (v: any) => { q.upsert = v; return p }, eq: (k: string, v: any) => { q[k] = v; return p }, in: (k: string, v: any) => { q[k] = v; return p }, select: () => p,
       then: (f: any) => { log.push(q); return Promise.resolve({ data: (q.id ?? []).slice(missing).map((id: string) => ({ id })), error: null }).then(f) },
     }
     return p
@@ -56,6 +64,17 @@ db = fake()
 await filePayments(db, 'me', Array.from({ length: 230 }, (_, i) => tx('m', 'misc', { id: `x${i}` })), 'food', '', true)
 eq('long lists go in parts', db.log.filter(q => q.table === 'transactions').map(q => q.id.length), [100, 100, 30])
 eq('a payment that did not change is reported', await filePayments(fake(1), 'me', pays, 'food', '', true).then(() => 'silent', () => 'told'), 'told')
+
+db = fake()
+await unfilePayments(db, 'me', pays, null)
+eq('undo puts back category and name', db.log.filter(q => q.update).map(q => [q.id, q.update, q.user_id]), [[['a'], { category_id: 'misc', note: 'a/c XX1111' }, 'me'], [['b'], { category_id: 'misc', note: 'Birthday cake' }, 'me']])
+eq('undo forgets a payee that was not known', db.log.filter(q => q.gone).map(q => [q.table, q.user_id, q.match]), [['merchant_rules', 'me', 'xx1111']])
+db = fake()
+await unfilePayments(db, 'me', pays, { match: 'xx1111', category_id: 'fuel', label: 'Pump' } as any)
+eq('undo restores what was remembered', [db.log.some(q => q.gone), db.log.find(q => q.upsert)?.upsert.category_id], [false, 'fuel'])
+db = fake()
+await unfilePayments(db, 'me', [loose[0]], null)
+eq('undo with no payee touches no rule', db.log.some(q => q.table === 'merchant_rules'), false)
 
 console.log('life score')
 eq('all four parts', lifeScore({ focus: 100, habits: 50, money: 80, goals: 20 }), 68)

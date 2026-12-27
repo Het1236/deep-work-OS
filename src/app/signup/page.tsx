@@ -197,7 +197,7 @@ export default function SignupPage() {
         .auth-toggle-pw { position: absolute; right: 8px; background: none; border: none; color: var(--text-tertiary); cursor: pointer; padding: 4px; }
         .auth-toggle-pw:hover { color: var(--text-secondary); }
         .auth-submit { width: 100%; margin-top: var(--space-sm); height: 44px; }
-        .auth-divider { display: flex; align-items: center; gap: var(--space-md); margin: var(--space-xl) 0; color: var(--text-tertiary); font-size: 0.75rem; }
+        .auth-divider { display: flex; align-items: center; gap: var(--space-md); margin: var(--space-xl) 0; color: var(--text-tertiary); font-size: 0.8125rem; }
         .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border-subtle); }
         .auth-google { width: 100%; height: 44px; }
         .auth-footer { text-align: center; margin-top: var(--space-xl); font-size: 0.8125rem; color: var(--text-secondary); }

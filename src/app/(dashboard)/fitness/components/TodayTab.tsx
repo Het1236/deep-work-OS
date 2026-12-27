@@ -113,7 +113,7 @@ export default function TodayTab({ userId, targets, meals, trend, onChanged, onG
       <div className="ft-card ft-pad">
         <h3 className="ft-card-title"><Flame size={15} /> Today&apos;s meals</h3>
         {meals.length === 0 ? (
-          <p className="ft-hint">Nothing logged yet. Use <b>Log Meal</b> — type it or snap a photo.</p>
+          <p className="ft-hint">Nothing logged yet. Press <b>Log a meal</b> to type it or take a photo.</p>
         ) : (
           <div className="ft-meals">
             {meals.map(m => (

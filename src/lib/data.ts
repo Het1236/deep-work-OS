@@ -11,7 +11,7 @@ import type {
   Workout, WorkoutSet, DebtStatus,
 } from '@/lib/types'
 import { localYmd, sumMacros } from '@/lib/nutrition'
-import { filePayments, rememberPayee } from '@/lib/autolog/category'
+import { filePayments, unfilePayments, rememberPayee } from '@/lib/autolog/category'
 import { allRows } from '@/lib/phone/rows'
 import type { PayeeRule } from '@/lib/payees'
 import type { HevyWorkout } from '@/lib/hevy'
@@ -109,13 +109,14 @@ export async function discardSession(sessionId: string) {
 
 // Get sessions in a date range
 export async function getAllSessions(userId: string, startDate: string, endDate: string): Promise<DeepWorkSession[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('deep_work_sessions')
     .select('*')
     .eq('user_id', userId)
     .gte('session_date', startDate)
     .lte('session_date', endDate)
     .order('started_at', { ascending: false })
+  if (error) throw error
   return (data || []) as DeepWorkSession[]
 }
 
@@ -171,7 +172,8 @@ export async function getScoreboardData(userId: string, weekOffset: number = 0):
   // ─── Stats (for selected week) ───
   const weekSessions = allSessions.filter(s => s.session_date && s.session_date >= weekStart && s.session_date <= weekEnd)
   const totalWeekMin = weekSessions.reduce((s, x) => s + (x.duration_minutes || 0), 0)
-  const totalMonthMin = allSessions.reduce((s, x) => s + (x.duration_minutes || 0), 0)
+  // Older weeks read more than a month of sessions, so the month is cut to its own days.
+  const totalMonthMin = allSessions.filter(x => x.session_date && x.session_date >= trendLine[0].date).reduce((s, x) => s + (x.duration_minutes || 0), 0)
 
   // Deep work ratio (for selected week)
   let totalDeepMin = 0, totalAllMin = 0
@@ -207,7 +209,7 @@ export async function getScoreboardData(userId: string, weekOffset: number = 0):
     totalHoursWeek: Math.round(totalWeekMin / 60 * 10) / 10,
     totalHoursMonth: Math.round(totalMonthMin / 60 * 10) / 10,
     sessionsCount: weekSessions.length,
-    sessions: allSessions.slice(0, 50),
+    sessions: allSessions,
   }
 }
 
@@ -1867,7 +1869,7 @@ export async function moveGoalMoney(
 // ─── Payees ───
 export async function getPayeeData(userId: string): Promise<{ txns: Transaction[]; rules: PayeeRule[] }> {
   const [txns, rules] = await Promise.all([
-    allRows<Transaction>((a, b) => supabase.from('transactions').select('*').eq('user_id', userId).not('merchant', 'is', null).order('txn_date', { ascending: false }).order('id').range(a, b)),
+    allRows<Transaction>((a, b) => supabase.from('transactions').select('*').eq('user_id', userId).order('txn_date', { ascending: false }).order('id').range(a, b)),
     supabase.from('merchant_rules').select('match,category_id,label').eq('user_id', userId),
   ])
   if (rules.error) throw rules.error
@@ -1875,6 +1877,7 @@ export async function getPayeeData(userId: string): Promise<{ txns: Transaction[
 }
 export const sortPayments = (userId: string, txs: Transaction[], categoryId: string, name: string, remember: boolean) =>
   filePayments(supabase, userId, txs, categoryId, name, remember)
+export const unsortPayments = (userId: string, before: Transaction[], rule: PayeeRule | null) => unfilePayments(supabase, userId, before, rule)
 export async function rememberCategory(userId: string, tx: Transaction, categoryId: string): Promise<void> {
   if (tx.merchant) await rememberPayee(supabase, userId, tx.merchant, categoryId)
   const { error } = await supabase.from('inbound_signals').update({ status: 'logged' }).eq('transaction_id', tx.id).eq('status', 'needs_review')

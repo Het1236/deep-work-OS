@@ -125,7 +125,7 @@ export default function CommandPalette() {
         }
         .cmdk-input::placeholder { color: var(--text-tertiary); }
         .cmdk-kbd {
-          font-size: 0.625rem; color: var(--text-tertiary);
+          font-size: 0.8125rem; color: var(--text-tertiary);
           border: 1px solid var(--border-default); border-radius: 4px;
           padding: 2px 6px; font-family: var(--font-mono);
         }

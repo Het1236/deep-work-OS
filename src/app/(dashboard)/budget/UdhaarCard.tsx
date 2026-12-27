@@ -230,9 +230,9 @@ export default function UdhaarCard({ userId, accounts, onChanged }: {
           background: color-mix(in srgb, #F5A623 16%, transparent); color: #F5A623; }
         .ud-card-main { flex: 1; min-width: 0; }
         .ud-card-title { font-size: 0.8125rem; font-weight: 700; color: var(--text-primary); }
-        .ud-card-nums { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.75rem; color: var(--text-tertiary); margin-top: 3px; }
+        .ud-card-nums { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.8125rem; color: var(--text-tertiary); margin-top: 3px; }
         .ud-card-nums b { font-variant-numeric: tabular-nums; }
-        .ud-card-open { font-size: 0.72rem; color: var(--text-tertiary); flex-shrink: 0; }
+        .ud-card-open { font-size: 0.8125rem; color: var(--text-tertiary); flex-shrink: 0; }
         .ud-pos { color: var(--status-success, #34d399); }
         .ud-neg { color: var(--status-danger, #ff6b6b); }
         .ud-overdue { display: inline-flex; align-items: center; gap: 4px; color: #F5A623; font-weight: 600; }
@@ -240,14 +240,14 @@ export default function UdhaarCard({ userId, accounts, onChanged }: {
         .ud-summary b { font-variant-numeric: tabular-nums; }
         .ud-add { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; padding: 13px; border-radius: 11px; border: 1px dashed var(--border-subtle, rgba(255,255,255,0.12)); }
         .ud-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .ud-err { font-size: 0.78rem; color: var(--status-danger, #ff6b6b); }
+        .ud-err { font-size: 0.8125rem; color: var(--status-danger, #ff6b6b); }
         .ud-actions { display: flex; gap: 8px; justify-content: flex-end; }
         .ud-empty { text-align: center; padding: 22px; color: var(--text-tertiary); font-size: 0.85rem; }
         .ud-debt { margin-top: 10px; padding: 12px 13px; border-radius: 11px; border: 1px solid var(--border-subtle, rgba(255,255,255,0.08)); background: rgba(255,255,255,0.015); }
         .ud-debt--overdue { border-color: color-mix(in srgb, #F5A623 45%, transparent); }
         .ud-debt-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
         .ud-debt-person { display: block; font-size: 0.86rem; font-weight: 600; color: var(--text-primary); }
-        .ud-debt-meta { display: block; font-size: 0.72rem; color: var(--text-tertiary); margin-top: 2px; }
+        .ud-debt-meta { display: block; font-size: 0.8125rem; color: var(--text-tertiary); margin-top: 2px; }
         .ud-debt-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
         .ud-debt-amt { font-size: 0.95rem; font-weight: 700; font-variant-numeric: tabular-nums; }
         .ud-repay { display: flex; gap: 6px; margin-top: 10px; align-items: center; }
@@ -255,8 +255,8 @@ export default function UdhaarCard({ userId, accounts, onChanged }: {
         .ud-repay .bg-select { max-width: 130px; }
         .ud-repay-btns { display: flex; gap: 7px; margin-top: 10px; }
         .ud-history { margin-top: 14px; }
-        .ud-history summary { cursor: pointer; font-size: 0.78rem; color: var(--text-tertiary); }
-        .ud-hist-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 2px; font-size: 0.78rem; color: var(--text-secondary); border-bottom: 1px dashed rgba(255,255,255,0.05); }
+        .ud-history summary { cursor: pointer; font-size: 0.8125rem; color: var(--text-tertiary); }
+        .ud-hist-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 2px; font-size: 0.8125rem; color: var(--text-secondary); border-bottom: 1px dashed rgba(255,255,255,0.05); }
         .ud-hist-meta { color: var(--text-tertiary); flex-shrink: 0; }
         .ud-spin { animation: udspin 1s linear infinite; }
         @keyframes udspin { to { transform: rotate(360deg); } }

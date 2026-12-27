@@ -84,7 +84,7 @@ export default function ContributeModal({
               {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
           </div>
-          <div style={{ fontSize: '0.6875rem', color: 'var(--text-tertiary)' }}>
+          <div style={{ fontSize: '0.8125rem', color: 'var(--text-tertiary)' }}>
             {isAdd ? 'Moves money out of the wallet into this goal — logged as a transfer.' : 'Returns money from this goal back to the wallet — logged as a transfer.'}
           </div>
 

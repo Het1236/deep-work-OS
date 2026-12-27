@@ -9,7 +9,7 @@ import {
 import { getActiveProgram, getDayPlan, getLastSetsForExercise, getMealPlanWithOptions, logPlannedMeal, saveSession } from '@/lib/fitness/data'
 import { accountBalance, computeDebtStatuses } from '@/lib/finance'
 import { localYmd } from '@/lib/nutrition'
-import { applyCategory, filePayments, rememberPayee } from '@/lib/autolog/category'
+import { applyCategory, filePayments, rememberPayee, unfilePayments } from '@/lib/autolog/category'
 import type { PayeeRule } from '@/lib/payees'
 import { allRows } from './rows'
 import { addDays, ADJUSTMENT, type DayMinutes, type EntryDraft, type Trained } from './compute'
@@ -49,6 +49,7 @@ export interface PhoneApi {
   sort(tx: Transaction, categoryId: string, name?: string): Promise<void>
   dismiss(signalId: string): Promise<void>
   fileAll(txs: Transaction[], categoryId: string, name: string, remember: boolean): Promise<void>
+  unfile(before: Transaction[], rule: PayeeRule | null): Promise<void>
   saveEntry(draft: EntryDraft, old: Transaction | null, remember?: boolean): Promise<void>
   removeEntry(tx: Transaction): Promise<void>
   setBalance(walletId: string, actual: number): Promise<void>
@@ -78,7 +79,7 @@ export interface PhoneApi {
 }
 
 // No answer from the network, as opposed to an answer that says no.
-export const isOffline = (e: unknown) => (typeof navigator !== 'undefined' && !navigator.onLine) || e instanceof TypeError
+export const isOffline = (e: unknown) => (typeof navigator !== 'undefined' && !navigator.onLine) || e instanceof TypeError || /failed to fetch|load failed|networkerror/i.test(String((e as { message?: unknown } | null)?.message ?? ''))
 
 async function call<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const res = await fetch(path, { method, headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' })
@@ -132,13 +133,13 @@ export function liveApi(userId: string): PhoneApi {
   }
 
   async function evening(today: string): Promise<EveningData> {
-    const start = new Date(`${today}T00:00:00`).toISOString()
+    const start = new Date(`${today}T00:00:00`).toISOString(), end = new Date(`${addDays(today, 1)}T00:00:00`).toISOString()
     const since = new Date(`${addDays(today, -14)}T00:00:00`).toISOString()
     const [habits, logs, journal, tasksDone, sessions] = await Promise.all([
       db.from('habits').select('*').eq('user_id', userId).eq('is_active', true).order('sort_order').then(r => ok<Habit[]>(r)),
       db.from('habit_logs').select('*').eq('user_id', userId).eq('log_date', today).then(r => ok<HabitLog[]>(r)),
       db.from('journal_entries').select('*').eq('user_id', userId).eq('entry_type', 'daily').in('entry_date', [today, addDays(today, -1)]).then(r => ok<JournalEntry[]>(r)),
-      db.from('tasks').select('*').eq('user_id', userId).eq('status', 'done').gte('completed_at', start).then(r => ok<Task[]>(r)),
+      db.from('tasks').select('*').eq('user_id', userId).eq('status', 'done').gte('completed_at', start).lt('completed_at', end).then(r => ok<Task[]>(r)),
       db.from('deep_work_sessions').select('started_at,duration_minutes').eq('user_id', userId).gte('started_at', since).then(r => ok<{ started_at: string; duration_minutes: number | null }[]>(r)),
     ])
     return { habits, logs, journal: journal.find(j => j.entry_date === today) ?? null, yesterday: journal.find(j => j.entry_date !== today) ?? null, tasksDone, focus: sessions.filter(s => s.duration_minutes).map(s => ({ date: localYmd(new Date(s.started_at)), minutes: s.duration_minutes! })) }
@@ -175,6 +176,7 @@ export function liveApi(userId: string): PhoneApi {
     sort: (tx, categoryId, name) => applyCategory(db, userId, tx, categoryId, name || null),
     dismiss: dismissSignal,
     fileAll: (txs, categoryId, name, remember) => filePayments(db, userId, txs, categoryId, name, remember),
+    unfile: (before, rule) => unfilePayments(db, userId, before, rule),
     saveEntry: async (d, old, remember) => {
       const move = d.type === 'transfer'
       const row = {

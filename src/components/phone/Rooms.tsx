@@ -1,8 +1,9 @@
 'use client'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { DayNote, EveningData, PastDay } from '@/lib/phone/api'
 import type { Meal } from '@/lib/types'
 import { addDays, minutesText, noticed, rupees, weekBars } from '@/lib/phone/compute'
+import { FEEL } from '@/lib/daily/compute'
 import type { AskAnswer } from '@/lib/phone/ask'
 import WeekStory from '../story/Story'
 import { Icon, type IconName } from './icons'
@@ -67,12 +68,12 @@ export function Story() {
   return <WeekStory api={api.story} onClose={() => leave('rooms')} />
 }
 
-const FELT = ['Rough', 'Low', 'Okay', 'Good', 'Great']
-
 // Until four in the morning, closing the day still means the day before.
+// The id is what was picked on Today: 1 to 5 for the feeling, or "back" for yesterday.
 export function CloseDay() {
-  const { data, api } = usePh()
-  const [late] = useState(() => new Date().getHours() < 4)
+  const { data, api, id, go } = usePh()
+  const [night] = useState(() => new Date().getHours() < 4)
+  const late = night || id === 'back', felt = Number(id) || null
   const [past, setPast] = useState<PastDay | null>(null)
   const [failed, setFailed] = useState(false)
   const date = late ? addDays(data.today, -1) : data.today
@@ -80,15 +81,15 @@ export function CloseDay() {
   useEffect(() => { void again() }, [again])
   const e = late ? past?.evening : data.evening
   if (!e) return <Screen><Back title="Close the day" to="rooms" />{late && !failed ? <p className="ph-note" role="status">Loading your day</p> : <Missing what="Your day" />}</Screen>
-  return <CloseForm key={date} date={date} late={late} e={e} meals={(late ? past?.meals : data.body?.meals) ?? []} onSaved={again} />
+  return <CloseForm key={date} date={date} late={late} e={e} meals={(late ? past?.meals : data.body?.meals) ?? []} onSaved={again} felt={felt} days={night ? null : <div className="ph-chips" role="group" aria-label="Which day">{([['Today', false], ['Yesterday', true]] as const).map(([t, back]) => <button key={t} type="button" aria-pressed={late === back} onClick={() => { if (late !== back) go('close', back ? 'back' : undefined) }} style={late === back ? { background: 'var(--tx)', color: 'var(--bg)' } : { background: 'var(--s2)' }}>{t}</button>)}</div>} />
 }
 
-function CloseForm({ date, late, e, meals, onSaved }: { date: string; late: boolean; e: EveningData; meals: Meal[]; onSaved: () => Promise<void> }) {
+function CloseForm({ date, late, e, meals, felt, days, onSaved }: { date: string; late: boolean; e: EveningData; meals: Meal[]; felt: number | null; days: ReactNode; onSaved: () => Promise<void> }) {
   const { data, api, run } = usePh()
   const n = useMemo(() => noticed({ txns: data.money?.txns ?? [], meals, proteinGoal: data.body?.proteinGoal ?? 0, trained: data.body?.trained ?? [], focus: e.focus, tasksDone: e.tasksDone, habits: e.habits, logs: e.logs, journal: !!e.journal?.reflection, today: date }), [data, e, meals, date])
   // Only what you change here is held here, so a newer copy of the day still shows.
   const [ticks, setTicks] = useState<Record<string, boolean>>({})
-  const [mine, setMine] = useState<Partial<DayNote>>({})
+  const [mine, setMine] = useState<Partial<DayNote>>(felt ? { energy: felt } : {})
   const [busy, setBusy] = useState(false)
   const note: DayNote = { line: e.journal?.reflection ?? '', energy: e.journal?.energy_score ?? null, tomorrow: e.journal?.next_day_start ?? '', ...mine }
   const isOn = (h: (typeof n.habits)[number]) => ticks[h.habit.id] ?? (h.done || !!h.because)
@@ -96,23 +97,25 @@ function CloseForm({ date, late, e, meals, onSaved }: { date: string; late: bool
   return (
     <Screen>
       <Back title={late ? `Close ${noonDay(date)}` : 'Close the day'} to="rooms" />
+      {days}
       <div className="ph-block ph-honey">
         <h2 className="ph-serif" style={{ fontSize: 32 }}>{n.lines.length ? late ? `What ${noonDay(date)} held` : 'What today held' : 'A quiet day so far'}</h2>
         {n.lines.length ? <ul style={{ margin: '12px 0 0', padding: 0, listStyle: 'none', display: 'grid', gap: 6, fontWeight: 600 }}>{n.lines.map(l => <li key={l.text}>{l.text}</li>)}</ul> : <p style={{ marginTop: 10, fontWeight: 600 }}>Payments, meals, training and focus appear here by themselves.</p>}
       </div>
       <div role="group" aria-labelledby="ph-felt" style={{ display: 'grid', gap: 10 }}>
         <b id="ph-felt">How was the day?</b>
-        <div className="ph-chips ph-five">{FELT.map((t, i) => <button key={t} type="button" aria-pressed={note.energy === i + 1} onClick={() => setMine({ ...mine, energy: i + 1 })} style={note.energy === i + 1 ? { background: 'var(--honey)', color: 'var(--on)' } : { background: 'var(--s2)' }}>{t}</button>)}</div>
+        <div className="ph-chips ph-five">{FEEL.slice(1).map((t, i) => <button key={t} type="button" aria-pressed={note.energy === i + 1} onClick={() => setMine({ ...mine, energy: i + 1 })} style={note.energy === i + 1 ? { background: 'var(--honey)', color: 'var(--on)' } : { background: 'var(--s2)' }}>{t}</button>)}</div>
       </div>
       {n.habits.length > 0 && <div className="ph-card" style={{ padding: '6px 20px' }}><div className="ph-list">{n.habits.map(h => (
         <label key={h.habit.id} className="ph-row"><input type="checkbox" checked={isOn(h)} onChange={x => setTicks({ ...ticks, [h.habit.id]: x.target.checked })} /><span><b>{h.habit.name}</b>{h.because && <span className="ph-mu" style={{ display: 'block', fontSize: 14 }}>{h.because}</span>}</span></label>))}</div></div>}
       <textarea className="ph-field" rows={2} value={note.line} onChange={x => setMine({ ...mine, line: x.target.value })} placeholder="One line about the day" aria-label="One line about the day" />
-      <label style={{ display: 'grid', gap: 10 }}><b>{late ? 'First thing after you wake up' : 'First thing tomorrow'}</b>
+      {!note.line.trim() && n.lines.length > 0 && <button type="button" className="ph-btn quiet" onClick={() => setMine({ ...mine, line: `${n.lines.map(l => l.text).join('. ')}.` })}>Write it from what the day held</button>}
+      <label style={{ display: 'grid', gap: 10 }}><b>{late ? 'First thing the next morning' : 'First thing tomorrow'}</b>
         <input className="ph-field" value={note.tomorrow} maxLength={200} onChange={x => setMine({ ...mine, tomorrow: x.target.value })} placeholder="What will you start with?" enterKeyHint="done" /></label>
       <button type="button" className="ph-btn big ph-honey" disabled={busy} onClick={async () => {
         setBusy(true)
         const save = { ...note, line: note.line.trim(), tomorrow: note.tomorrow.trim() }
-        if (await run(() => api.closeDay(date, save, n.habits.map(h => ({ id: h.habit.id, was: h.done, done: isOn(h), suggested: !!h.because })), !closed), 'Day closed. Sleep well')) { await onSaved(); setTicks({}); setMine({}) }
+        if (await run(() => api.closeDay(date, save, n.habits.map(h => ({ id: h.habit.id, was: h.done, done: isOn(h), suggested: !!h.because })), !closed), late ? 'Day closed' : 'Day closed. Sleep well')) { await onSaved(); setTicks({}); setMine({}) }
         setBusy(false)
       }}>{busy ? 'Saving…' : closed ? 'Save changes' : 'Close the day'}</button>
       <a className="ph-btn quiet" href="/journal">Open the full journal</a>
