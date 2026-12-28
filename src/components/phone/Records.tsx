@@ -34,6 +34,7 @@ export function ThisPhone() {
           {([
             ['Read bank SMS', native.sms, 'askSms'], ['Payment notifications', native.notifications, 'askNotifications'], ['Work in the background', native.battery, 'askBattery'], ['Quiet phone during focus', native.dnd, 'askDnd'],
           ] as const).map(([label, on, ask]) => <div key={ask} className="ph-between" style={{ alignItems: 'center' }}><span>{label}</span>{on ? <b>On</b> : <button type="button" className="ph-btn quiet small" onClick={() => send(ask)}>Turn on</button>}</div>)}
+          {native.health && native.health !== 'none' && <div className="ph-between" style={{ alignItems: 'center' }}><span>Sleep and heart from the watch</span>{native.health === 'on' ? <button type="button" className="ph-btn quiet small" onClick={() => go('sleep')}>See it</button> : <button type="button" className="ph-btn quiet small" onClick={() => send('askHealth')}>Turn on</button>}</div>}
           <div className="ph-between" style={{ alignItems: 'center' }}><span>Waiting to send</span><b>{native.waiting || 'Nothing'}</b></div>
           {native.lockAvailable && <label className="ph-between" style={{ alignItems: 'center' }}><span>Ask for fingerprint when opening</span><input type="checkbox" checked={native.lock} onChange={e => send('lock', { on: e.target.checked })} /></label>}
         </div>}

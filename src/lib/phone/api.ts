@@ -15,6 +15,7 @@ import type { PayeeRule } from '@/lib/payees'
 import { allRows } from './rows'
 import { addDays, ADJUSTMENT, type DayMinutes, type EntryDraft, type Trained } from './compute'
 import type { AskAnswer } from './ask'
+import { nights, type DayRow, type Night, type NightRow } from '@/lib/health/sleep'
 import { storyApi, type StoryApi } from '@/lib/story/api'
 import type { BackfillRow, ImportPlan } from './backfill'
 import type { CaptureAction } from '@/lib/ai/intent'
@@ -33,13 +34,14 @@ export type PastDay = { evening: EveningData; meals: Meal[] }
 export type DayNote = { line: string; energy: number | null; tomorrow: string }
 export type HabitTick = { id: string; done: boolean; was: boolean; suggested: boolean }
 export type BookData = { title: string; author: string; page: number; pages: number | null } | null
+export type HealthData = { nights: Night[]; days: DayRow[] }
 export type DeviceData = { ready: boolean; devices: PhoneDevice[]; gapFrom: string | null }
 
 // Each part loads on its own. One that fails is null, so the others still show.
 export type PhoneData = {
   name: string; today: string; stale: boolean
   money: MoneyData | null; plan: DayPlan | null; body: BodyData | null; evening: EveningData | null
-  book: { current: BookData } | null; phone: DeviceData | null
+  book: { current: BookData } | null; phone: DeviceData | null; health: HealthData | null
 }
 export type Bill = { shop: string | null; total: number; date: string | null; items: { name: string; qty: number; price: number | null }[] }
 export type CatchUp = { rows: BackfillRow[]; last: { id: string; at: string; count: number } | null }
@@ -155,6 +157,15 @@ export function liveApi(userId: string): PhoneApi {
     return { current: b ? { title: b.title, page: b.current_page ?? 0, pages: b.page_count, author: b.book_authors.map(a => a.authors?.name).filter(Boolean).join(', ') } : null }
   }
 
+  async function health(today: string): Promise<HealthData> {
+    const from = addDays(today, -35)
+    const [n, d] = await Promise.all([
+      db.from('health_nights').select('start_at,end_at,stages,low_hr,avg_hr,spo2_avg,spo2_min').eq('user_id', userId).gte('end_at', new Date(`${from}T00:00:00`).toISOString()).order('start_at').then(r => ok<NightRow[]>(r)),
+      db.from('health_days').select('date,steps,load,covered').eq('user_id', userId).gte('date', from).order('date').then(r => ok<DayRow[]>(r)),
+    ])
+    return { nights: nights(n), days: d }
+  }
+
   async function phone(): Promise<DeviceData> {
     const d = await call<{ ready: boolean; devices: PhoneDevice[] }>('/api/phone/devices')
     let gapFrom: string | null = null
@@ -170,12 +181,12 @@ export function liveApi(userId: string): PhoneApi {
     story: storyApi(userId),
     async load(today) {
       const part = <T>(p: Promise<T>) => p.catch(e => { console.error('phone: a part did not load', e); return null })
-      const [m, plan, b, e, bk, ph, prof] = await Promise.all([
-        part(money()), part(getDayPlan(userId, today)), part(body(today)), part(evening(today)), part(book()), part(phone()),
+      const [m, plan, b, e, bk, ph, hl, prof] = await Promise.all([
+        part(money()), part(getDayPlan(userId, today)), part(body(today)), part(evening(today)), part(book()), part(phone()), part(health(today)),
         part(Promise.resolve(db.from('profiles').select('display_name,username').eq('id', userId).single()).then(r => ok<{ display_name: string | null; username: string }>(r))),
       ])
       const name = String(prof?.display_name || '').trim().split(/\s+/)[0] ?? ''
-      return { name, today, stale: false, money: m, plan, body: b, evening: e, book: bk, phone: ph }
+      return { name, today, stale: false, money: m, plan, body: b, evening: e, book: bk, phone: ph, health: hl }
     },
     sort: (tx, categoryId, name) => applyCategory(db, userId, tx, categoryId, name || null),
     dismiss: dismissSignal,

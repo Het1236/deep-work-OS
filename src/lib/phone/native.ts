@@ -7,11 +7,14 @@ declare global { interface Window { LifeOSNative?: Bridge } }
 export type NativeStatus = {
   paired: boolean; sms: boolean; notifications: boolean; battery: boolean; dnd: boolean
   waiting: number; lastSmsAt: number; lastSentAt: number; sentToday: number; lock: boolean; lockAvailable: boolean; version: string; error: string | null
+  // From app 1.2. "none" means Android is older than 14.
+  health?: 'none' | 'off' | 'on'; healthAlways?: boolean; healthAt?: number; healthNights?: boolean; healthError?: string | null
 }
 export type NativeEvents = {
   status: NativeStatus
   heard: { text: string; done: boolean; error?: string }
   scanned: { found: number; error?: string }
+  health: { error?: string }
   shared: { text: string }
   open: { view: string }
 }

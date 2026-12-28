@@ -80,12 +80,19 @@ public final class MainActivity extends ComponentActivity {
     private ValueCallback<Uri[]> chooser;
     private Uri photo;
     private String waitingView, waitingText;
-    private boolean unlocked, unlocking, failed;
+    private boolean unlocked, unlocking, failed, healthBefore;
     private long leftAt;
 
     private final ActivityResultLauncher<String[]> askPermission = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), r -> {
         if (r.containsKey(Manifest.permission.RECORD_AUDIO)) {
             if (Boolean.TRUE.equals(r.get(Manifest.permission.RECORD_AUDIO))) listen(); else heard("", true, "Allow the microphone to speak to Life OS");
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 34 && r.containsKey(Health.NEEDED[0])) {
+            // Refused before, so Android no longer shows the question. Its own settings page still can.
+            if (healthBefore ? !Health.inBackground(this) : !Health.allowed(this) && !shouldShowRequestPermissionRationale(Health.NEEDED[0])) healthSettings();
+            HealthWorker.now(this);
+            status();
             return;
         }
         for (String p : r.keySet()) if (!Boolean.TRUE.equals(r.get(p)) && !shouldShowRequestPermissionRationale(p)) { appSettings(); break; }
@@ -102,6 +109,10 @@ public final class MainActivity extends ComponentActivity {
             tell("scanned", json("found", i.getIntExtra("found", 0), "error", i.getStringExtra("error")));
             status();
         }
+    };
+
+    private final BroadcastReceiver healthDone = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) { tell("health", json("error", i.getStringExtra("error"))); status(); }
     };
 
     @Override protected void onCreate(Bundle saved) {
@@ -124,6 +135,7 @@ public final class MainActivity extends ComponentActivity {
             @Override public void handleOnBackPressed() { if (!failed && web.canGoBack()) web.goBack(); else moveTaskToBack(true); }
         });
         ContextCompat.registerReceiver(this, scanned, new IntentFilter(ScanWorker.DONE), ContextCompat.RECEIVER_NOT_EXPORTED);
+        ContextCompat.registerReceiver(this, healthDone, new IntentFilter(HealthWorker.DONE), ContextCompat.RECEIVER_NOT_EXPORTED);
         take(getIntent(), true);
         if (store.token() != null) ScanWorker.everySixHours(this);
     }
@@ -138,7 +150,7 @@ public final class MainActivity extends ComponentActivity {
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!lock);
         showCover();
         if (!unlocked) unlock();
-        if (store.token() != null) ScanWorker.now(this, 0, 0);
+        if (store.token() != null) { ScanWorker.now(this, 0, 0); HealthWorker.now(this); }
     }
 
     @Override protected void onResume() { super.onResume(); web.onResume(); status(); }
@@ -149,6 +161,7 @@ public final class MainActivity extends ComponentActivity {
 
     @Override protected void onDestroy() {
         unregisterReceiver(scanned);
+        unregisterReceiver(healthDone);
         background.shutdown();
         stopEars();
         web.destroy();
@@ -245,6 +258,8 @@ public final class MainActivity extends ComponentActivity {
             case "askSms": askPermission.launch(new String[]{Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS}); break;
             case "askNotifications": if (Build.VERSION.SDK_INT >= 33) askPermission.launch(new String[]{Manifest.permission.POST_NOTIFICATIONS}); else appSettings(); break;
             case "askBattery": battery(); break;
+            case "askHealth": askHealth(); break;
+            case "healthNow": HealthWorker.now(this); break;
             case "askDnd": startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); break;
             case "lock": store.p.edit().putBoolean("lock", m.optBoolean("on")).apply(); status(); break;
             case "listen": listen(); break;
@@ -286,7 +301,9 @@ public final class MainActivity extends ComponentActivity {
                 "notifications", Notices.manager(this).areNotificationsEnabled(),
                 "battery", getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(getPackageName()), "dnd", Quiet.allowed(this),
                 "waiting", waiting.size(), "lastSmsAt", store.p.getLong("lastSmsAt", 0), "lastSentAt", store.p.getLong("lastSentAt", 0), "sentToday", store.sentToday(),
-                "lock", store.p.getBoolean("lock", false), "lockAvailable", canLock(), "version", BuildConfig.VERSION_NAME, "error", store.p.getString("error", null));
+                "lock", store.p.getBoolean("lock", false), "lockAvailable", canLock(), "version", BuildConfig.VERSION_NAME,
+                "health", Build.VERSION.SDK_INT < 34 ? "none" : Health.allowed(this) ? "on" : "off", "healthAlways", Build.VERSION.SDK_INT >= 34 && Health.inBackground(this),
+                "healthAt", store.p.getLong("healthAt", 0), "healthNights", store.p.getBoolean("healthNights", false), "healthError", store.p.getString("healthError", null), "error", store.p.getString("error", null));
             runOnUiThread(() -> tell("status", o));
         });
     }
@@ -300,6 +317,7 @@ public final class MainActivity extends ComponentActivity {
                 store.paired(Api.post("/api/phone/pair", null, json("code", code)).getString("token"));
                 ScanWorker.everySixHours(this);
                 ScanWorker.now(this, 0, 0);
+                HealthWorker.now(this);
             } catch (Exception e) { store.error("This phone could not connect. Close Life OS and open it again."); }
             runOnUiThread(this::status);
         });
@@ -308,6 +326,23 @@ public final class MainActivity extends ComponentActivity {
     // ---- phone settings ----
 
     private void appSettings() { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null))); }
+
+    private void askHealth() {
+        if (Build.VERSION.SDK_INT < 34) return;
+        String[] all = java.util.Arrays.copyOf(Health.NEEDED, Health.NEEDED.length + 1);
+        all[all.length - 1] = Health.BACKGROUND;
+        healthBefore = Health.allowed(this);
+        askPermission.launch(all);
+    }
+
+    private void healthSettings() {
+        if (Build.VERSION.SDK_INT < 34) return;
+        for (String page : new String[]{"MANAGE_HEALTH_PERMISSIONS", "HEALTH_HOME_SETTINGS"}) {
+            try { startActivity(new Intent("android.health.connect.action." + page).putExtra(Intent.EXTRA_PACKAGE_NAME, getPackageName())); return; }
+            catch (ActivityNotFoundException | SecurityException e) { /* try the next page */ }
+        }
+        appSettings();
+    }
 
     @SuppressLint("BatteryLife")   // a personal app, not on the Play Store, whose job is background work
     private void battery() {

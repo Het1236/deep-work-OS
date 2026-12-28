@@ -4,6 +4,7 @@ import type { PhoneApi, PhoneData } from './api'
 import { addDays, ADJUSTMENT, walletChange } from './compute'
 import { localYmd } from '@/lib/nutrition'
 import { isRawNote } from '@/lib/payees'
+import { nights, type NightRow } from '@/lib/health/sleep'
 import { sampleStory } from '@/lib/story/sample'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -50,6 +51,13 @@ export function sampleApi(): PhoneApi {
   const start = new Map(wallets.map(w => [w.id, w.balance - txns.reduce((s, t) => s + walletChange(t, w.id), 0)]))
   const purse = () => wallets.map(w => ({ ...w, balance: Math.round((start.get(w.id) + txns.reduce((s, t) => s + walletChange(t, w.id), 0)) * 100) / 100 }))
 
+  const asked = new URLSearchParams(window.location.search).get('sleep')
+  const slept: NightRow[] = asked === 'none' ? [] : Array.from({ length: asked === 'two' ? 2 : 24 }, (_, i) => i).filter(i => i !== 3).map(i => {
+    const start = new Date(`${day(-i - 1)}T23:${String(10 + i * 7 % 45).padStart(2, '0')}:00`), long = (430 - i * 37 % 90) * 60
+    const stages: [number, number, number][] = []
+    for (let at = 0, k = 0; at < long; k++) { const type = [4, 5, 4, 6, 4, 1][k % 6], s = Math.min(long - at, [35, 40, 22, 18, 14, 4 + k % 5][k % 6] * 60); stages.push([at, s, type]); at += s }
+    return { start_at: start.toISOString(), end_at: new Date(+start + long * 1000).toISOString(), stages, low_hr: i ? 53 + i * 5 % 4 : asked === 'high' ? 63 : 54, avg_hr: 60, spo2_avg: 96, spo2_min: 92 }
+  })
   const load = async (): Promise<PhoneData> => {
     await net()
     const debt: any = { tx: txns.find(t => t.id === 'd1'), direction: 'lent', person: 'Rohan', original: 500, repaid: 500 - owed, outstanding: owed, daysOut: 3, overdue: false }
@@ -60,6 +68,7 @@ export function sampleApi(): PhoneApi {
       body: { day: programDay, meals: [...meals], plan, proteinGoal: 135, trained: [...trained] },
       evening: { habits, logs: [...logs], journal, tasksDone: [{ id: 'k', title: 'Print lab file' } as any], focus: [...focus], yesterday },
       book: { current: { title: 'Atomic Habits', author: 'James Clear', page: 142, pages: 310 } },
+      health: { nights: nights(slept), days: slept.length ? [{ date: T, steps: 6240, load: 74, covered: 520 }] : [] },
       phone: { ready: true, gapFrom: '2026-09-30T14:00:00Z', devices: [{ id: 'dev', name: 'My phone', last_seen_at: new Date(Date.now() - 12 * 60_000).toISOString(), last_sms_at: new Date(Date.now() - 12 * 60_000).toISOString(), sms_permission: true, app_version: '1.0', created_at: T }] },
     }
   }

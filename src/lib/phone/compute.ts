@@ -4,7 +4,7 @@ import type { DayPlan, FinanceAccount, FinanceCategory, Habit, HabitLog, Inbound
 import { provesHabit } from '../fitness/gym.ts'
 
 export type Tone = 'mint' | 'coral' | 'iris' | 'sky' | 'honey'
-export type View = 'today' | 'money' | 'body' | 'rooms' | 'focus' | 'story' | 'library' | 'health' | 'catchup' | 'udhaar' | 'close' | 'ask' | 'payments' | 'entry' | 'wallet' | 'payees' | 'payee' | 'quick'
+export type View = 'today' | 'money' | 'body' | 'rooms' | 'focus' | 'story' | 'library' | 'health' | 'catchup' | 'udhaar' | 'close' | 'ask' | 'payments' | 'entry' | 'wallet' | 'payees' | 'payee' | 'quick' | 'sleep'
 export type DayMinutes = { date: string; minutes: number }
 export type Trained = { date: string; title: string; minutes: number; kg: number; km: number }
 

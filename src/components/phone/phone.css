@@ -169,3 +169,14 @@ input[type=date].ph-field{appearance:none;color-scheme:dark}
 @media (prefers-reduced-motion:reduce){.ph *,.ph *::before{animation:none!important;transition:none!important}}
 .ph-how dt{font-weight:700;margin-top:10px}
 .ph-how dd{margin:0;color:var(--mu)}
+
+/* Sleep */
+.ph-iris .ph-setbtn{color:var(--iris)!important}
+.ph-sleep .ph-bars [aria-pressed=true] i{background:var(--iris)}
+.ph-sleep .ph-bars button:disabled{color:var(--mu)}
+.ph-needline{position:absolute;left:0;right:0;border-top:2px dashed var(--mu);opacity:.7;pointer-events:none;z-index:1}
+.ph-lane{display:grid;grid-template-columns:52px minmax(0,1fr) 62px;align-items:center;gap:10px;height:30px;font-size:15px}
+.ph-lane>div{position:relative;height:18px;border-radius:6px;background:var(--s2);overflow:hidden}
+.ph-lane i{position:absolute;top:0;bottom:0;min-width:2px;border-radius:4px;background:var(--iris)}
+.ph-lane i.awake{background:var(--mu)}
+.ph-lane b{text-align:right;white-space:nowrap}

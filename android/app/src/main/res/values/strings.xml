@@ -2,4 +2,5 @@
 <resources>
     <string name="add_payment">Add payment</string>
     <string name="tell">Tell Life OS</string>
+    <string name="why_health">Why Life OS reads your health data\n\nLife OS reads your sleep, heart rate, blood oxygen and steps to show your own sleep and effort.\n\nThey are sent to your own Life OS account over a secure connection, and only you can see them there. They are not sold, shared or used for adverts. Life OS never changes anything in Samsung Health or Health Connect.\n\nYou can turn this off at any time in Health Connect.</string>
 </resources>

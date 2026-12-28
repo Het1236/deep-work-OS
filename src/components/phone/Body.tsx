@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { addDays, minutesText } from '@/lib/phone/compute'
 import type { DraftExercise, DraftSet, ProgramDay, SessionDraft, WorkoutSet } from '@/lib/types'
 import { Icon } from './icons'
+import { SleepCard } from './Sleep'
 import { Missing, Screen, usePh } from './ui'
 
 // Kept on the phone after every set, so bad gym wifi or a closed app loses nothing.
@@ -141,6 +142,7 @@ export default function Body() {
           {lift && <button type="button" className="ph-setbtn" style={{ marginTop: 16 }} onClick={() => setAgain(true)}>Log another session</button>}
         </div>)}
 
+      <SleepCard />
       <div className="ph-card">
         <div className="ph-between"><b style={{ fontSize: 17 }}>Protein</b><b style={{ fontSize: 17 }}>{protein}{b.proteinGoal ? ` of ${b.proteinGoal}` : ''} g</b></div>
         {b.proteinGoal > 0 && <div className="ph-meter" style={{ margin: '10px 0 6px' }}><i style={{ width: `${Math.min(100, protein / b.proteinGoal * 100)}%` }} /></div>}
