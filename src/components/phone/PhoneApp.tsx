@@ -12,6 +12,8 @@ import Money from './Money'
 import Body from './Body'
 import Focus from './Focus'
 import Capture, { queued } from './Capture'
+import { Quick } from './Quick'
+import { kept, sendKept } from '@/lib/phone/quick'
 import { Ask, CloseDay, Library, Rooms, Story } from './Rooms'
 import { Entry, Payments, WalletPage } from './Ledger'
 import { Payees, PayeePage } from './Payees'
@@ -19,11 +21,13 @@ import { CatchUp, ThisPhone, Udhaar } from './Records'
 import './tokens.css'
 import './phone.css'
 
-const VIEWS: Record<View, () => React.ReactNode> = { today: Today, money: Money, body: Body, rooms: Rooms, focus: Focus, story: Story, library: Library, health: ThisPhone, catchup: CatchUp, udhaar: Udhaar, close: CloseDay, ask: Ask, payments: Payments, entry: Entry, wallet: WalletPage, payees: Payees, payee: PayeePage }
+const VIEWS: Record<View, () => React.ReactNode> = { today: Today, money: Money, body: Body, rooms: Rooms, focus: Focus, story: Story, library: Library, health: ThisPhone, catchup: CatchUp, udhaar: Udhaar, close: CloseDay, ask: Ask, payments: Payments, entry: Entry, wallet: WalletPage, payees: Payees, payee: PayeePage, quick: Quick }
 const TABS: { view: View; label: string; icon: IconName; tone: string }[] = [
   { view: 'today', label: 'Today', icon: 'sun', tone: 'sky' }, { view: 'money', label: 'Money', icon: 'rs', tone: 'mint' }, { view: 'body', label: 'Body', icon: 'body', tone: 'coral' }, { view: 'rooms', label: 'Rooms', icon: 'rooms', tone: 'honey' },
 ]
-const GROUND: Partial<Record<View, string>> = { money: 'var(--gm)', health: 'var(--gm)', catchup: 'var(--gm)', payments: 'var(--gm)', entry: 'var(--gm)', wallet: 'var(--gm)', payees: 'var(--gm)', payee: 'var(--gm)', body: 'var(--gc)', focus: 'var(--gi)', library: '#1a0f08' }
+const GROUND: Partial<Record<View, string>> = { money: 'var(--gm)', health: 'var(--gm)', catchup: 'var(--gm)', payments: 'var(--gm)', entry: 'var(--gm)', wallet: 'var(--gm)', payees: 'var(--gm)', payee: 'var(--gm)', quick: 'var(--gm)', body: 'var(--gc)', focus: 'var(--gi)', library: '#1a0f08' }
+
+const blank = (stale: boolean): PhoneData => ({ name: '', today: localYmd(), stale, money: null, plan: null, body: null, evening: null, book: null, phone: null })
 
 type Place = { view: View; id?: string | null; cap: 'type' | 'speak' | 'open' | null }
 const place = (): Place => {
@@ -45,13 +49,14 @@ export default function PhoneApp({ api }: { api: PhoneApi }) {
 
   const refresh = useCallback(() => loading.current ??= (async () => {
     try {
+      if (navigator.onLine && kept.get().length) await sendKept((p, mine) => api.quickAdd(p, mine))
       const next = await api.load(localYmd())
       const parts = ['money', 'plan', 'body', 'evening', 'book', 'phone'] as const
       const none = parts.every(k => !next[k])
       setOffline(!navigator.onLine || none)
       // A part that fails keeps its last good copy for the same day, instead of going blank.
       setData(old => old && old.today === next.today ? { ...next, name: next.name || old.name, ...Object.fromEntries(parts.map(k => [k, next[k] ?? old[k]])) } as PhoneData : next)
-    } catch (e) { setOffline(isOffline(e)); setData(old => old ?? { name: '', today: localYmd(), stale: true, money: null, plan: null, body: null, evening: null, book: null, phone: null }) }
+    } catch (e) { setOffline(isOffline(e)); setData(old => old ?? blank(true)) }
     finally { loading.current = null }
   })(), [api])
 
@@ -80,7 +85,9 @@ export default function PhoneApp({ api }: { api: PhoneApi }) {
     if (next.id) q.set('id', next.id); else q.delete('id')
     // Leaving the capture sheet for a screen takes the sheet's place, so Back does not open it again.
     const depth = window.history.state?.ph ?? 0, url = `${window.location.pathname}?${q}`
-    if (new URLSearchParams(window.location.search).has('c') && !next.cap) window.history.replaceState({ ph: depth }, '', url)
+    const from = new URLSearchParams(window.location.search)
+    // The long payment form takes the number pad's place too, so saving it lands on Money.
+    if ((from.has('c') && !next.cap) || (from.get('v') === 'quick' && next.view === 'entry')) window.history.replaceState({ ph: depth }, '', url)
     else window.history.pushState({ ph: depth + 1 }, '', url)
     pushed.current = true
     setAt(old => { if (old.view !== next.view) setPrev(old.view); return next })
@@ -135,7 +142,10 @@ export default function PhoneApp({ api }: { api: PhoneApi }) {
     if (rgb) send('ground', { color: `#${rgb.map(n => n.toString(16).padStart(2, '0')).join('')}`, light: rgb[0] * .3 + rgb[1] * .59 + rgb[2] * .11 > 140 })
   }, [at.view, theme, shown])
 
-  const ctx = useMemo(() => data && { api, data, native, id: at.id ?? null, go, leave, say, run, refresh }, [api, data, native, at.id, go, leave, say, run, refresh])
+  // Adding a payment does not wait for everything else to load.
+  const [early] = useState(() => blank(false))
+  const shownData = data ?? (at.view === 'quick' ? early : null)
+  const ctx = useMemo(() => shownData && { api, data: shownData, native, id: at.id ?? null, go, leave, say, run, refresh }, [api, shownData, native, at.id, go, leave, say, run, refresh])
   const tab = tabOf(at.view), slot = TABS.findIndex(t => t.view === tab), Now = VIEWS[at.view]
   const waiting = typeof window !== 'undefined' && !at.cap && queued().length > 0
 

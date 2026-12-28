@@ -37,6 +37,14 @@ export function ThisPhone() {
           <div className="ph-between" style={{ alignItems: 'center' }}><span>Waiting to send</span><b>{native.waiting || 'Nothing'}</b></div>
           {native.lockAvailable && <label className="ph-between" style={{ alignItems: 'center' }}><span>Ask for fingerprint when opening</span><input type="checkbox" checked={native.lock} onChange={e => send('lock', { on: e.target.checked })} /></label>}
         </div>}
+        {native && <div className="ph-card"><b>Double tap to add a payment</b>
+          {parseFloat(native.version) < 1.1 ? <p style={{ marginTop: 6 }}>Install the newest Life OS app first. It adds an icon called Add payment.</p> : <>
+            <p style={{ margin: '6px 0 10px' }}>Your phone’s back tap can open the app called <b>Add payment</b>.</p>
+            <dl className="ph-how"><dt>Samsung</dt><dd>Install Good Lock from the Galaxy Store, add RegiStar, then turn on Back-Tap action.</dd>
+              <dt>Pixel</dt><dd>Settings, System, Gestures, Quick Tap, Open app.</dd>
+              <dt>Xiaomi, Redmi, Poco</dt><dd>Search for Back tap in Settings.</dd>
+              <dt>Any phone</dt><dd>Hold the Life OS icon, or pull down, press edit and add the Add payment button.</dd></dl></>}
+          <button type="button" className="ph-btn quiet small" style={{ marginTop: 12 }} onClick={() => go('quick')}>See the screen</button></div>}
         {native && <p className="ph-mu" style={{ fontSize: 15 }}>{native.sentToday || 'No'} bank {native.sentToday === 1 ? 'message' : 'messages'} left this phone today. Codes and personal chats never do.</p>}
         {native?.error && <p className="ph-note" role="alert">{native.error}</p>}
         {native && p.gapFrom && <button type="button" className="ph-btn big ph-mint" disabled={busy} onClick={() => { scan(p.gapFrom!); go('catchup') }}>Catch up from {shortDate(p.gapFrom)}</button>}

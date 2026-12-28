@@ -76,7 +76,7 @@ export default function Money() {
         <p className="ph-mu">{a.overBy ? `with ${niceDate(a.until)} still to come` : `a day until ${niceDate(a.until)}`}. {a.basis === 'budget' ? `From ${a.names.length === 1 ? 'your budget' : 'your budgets'} for ${new Intl.ListFormat('en-IN').format(a.names)}.` : 'From what is in your wallets, because no budgets are set.'}</p>
       </div>
 
-      <button type="button" className="ph-btn big ph-mint" onClick={() => go('entry')}><Icon n="plus" s={22} w={2.4} />Add a payment</button>
+      <button type="button" className="ph-btn big ph-mint" onClick={() => go('quick')}><Icon n="plus" s={22} w={2.4} />Add a payment</button>
 
       <div>
         <div className="ph-bars">

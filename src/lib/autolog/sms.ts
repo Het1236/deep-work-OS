@@ -10,6 +10,7 @@ import { notify, txButtons } from './notify'
 import { sweepPendingEmails } from './email'
 import { isOrdinaryNumber } from '@/lib/phone/sms'
 import { adjustedSince } from '@/lib/phone/backfill'
+import { typedTwin } from '@/lib/phone/quick'
 
 export type LoggedPayment = { txId: string; title: string; amount: number; income: boolean; category: string; review: boolean }
 export type IngestResult = { status: SignalStatus; transactionId?: string; logged?: LoggedPayment }
@@ -106,6 +107,21 @@ async function processSms(
     await setSig({ error: d.reason })
     await notify(chatId, `⚠️ ${escapeHtml(d.reason)}: ${formatINR(parsed.amount, true)} ${parsed.direction}. Check the Review inbox.`)
     return { status: 'needs_review' }
+  }
+
+  // Typed in by hand around the same time: the message completes that payment instead of adding a second one.
+  const typed = wallet && d.type !== 'transfer' ? typedTwin(ctx.txns, { type: d.type, walletId: wallet.id, amount: parsed.amount, at }) : undefined
+  if (typed) {
+    const { data: done, error: e } = await admin.from('transactions').update({
+      source: 'sms', bank_ref: parsed.ref, merchant: d.merchant, note: typed.note || d.note, category_id: typed.category_id ?? d.categoryId,
+    }).eq('id', typed.id).eq('user_id', userId).eq('source', 'manual').select('id')
+    if (e?.code === '23505') { await setSig({ status: 'duplicate' }); return { status: 'duplicate' } }
+    if (e) throw e
+    if (done?.length) {
+      await setSig({ status: 'logged', transaction_id: typed.id })
+      await notify(chatId, `📱 ${formatINR(parsed.amount, true)} matched the payment you typed in. Counted once.`)
+      return { status: 'logged', transactionId: typed.id }
+    }
   }
 
   const { data: tx, error: txErr } = await admin.from('transactions').insert({

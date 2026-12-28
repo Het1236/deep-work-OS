@@ -58,6 +58,13 @@ select.ph-field{appearance:none;padding-right:34px;background-image:linear-gradi
 .ph-pick button{min-height:46px;padding:0 16px;border-radius:23px;background:color-mix(in srgb,var(--mint) 18%,var(--s1));font-weight:700!important;font-size:15px!important}
 .ph-pick button:active{background:var(--mint);color:var(--on)}
 .ph-pick .more{background:none;color:var(--mu)}
+.ph-pick button:disabled{opacity:.55}
+.ph-quick{gap:12px!important}
+.ph-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ph-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ph-pad button{min-height:56px;border-radius:28px;background:var(--s2);font-size:24px!important;font-weight:700!important;display:grid;place-items:center;touch-action:manipulation}
+.ph-pad button:active{background:var(--mint);color:var(--on)}
+@media(max-height:720px){.ph-quick{gap:8px!important}.ph-pad{gap:6px}.ph-pad button{min-height:46px}.ph-quick .ph-amount{font-size:44px}}
 .ph-felt{background:var(--honey);color:var(--on);border-radius:30px;padding:18px 16px 16px;display:grid;gap:12px}
 .ph-felt b{font-size:19px;padding:0 4px}
 .ph-felt .ph-chips button{background:color-mix(in srgb,var(--on) 16%,transparent);color:inherit}
@@ -160,3 +167,5 @@ input[type=date].ph-field{appearance:none;color-scheme:dark}
 .ph-wait i{width:120px;height:120px;border-radius:46% 54% 52% 48%/50% 46% 54% 50%;background:var(--brand);opacity:.35}
 
 @media (prefers-reduced-motion:reduce){.ph *,.ph *::before{animation:none!important;transition:none!important}}
+.ph-how dt{font-weight:700;margin-top:10px}
+.ph-how dd{margin:0;color:var(--mu)}

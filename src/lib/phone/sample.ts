@@ -1,4 +1,5 @@
 // Made-up data for /dev/phone only. Nothing here is real.
+import { bankTwin } from './quick'
 import type { PhoneApi, PhoneData } from './api'
 import { addDays, ADJUSTMENT, walletChange } from './compute'
 import { localYmd } from '@/lib/nutrition'
@@ -69,6 +70,14 @@ export function sampleApi(): PhoneApi {
     dismiss: async id => { await net(); review = review.filter(r => r.id !== id) },
     fileAll: async (list, c, name, remember) => { await net(); const ids = new Set(list.map(t => t.id)); txns = txns.map(t => ids.has(t.id) ? { ...t, category_id: c, note: name && isRawNote(t.note) ? name : t.note } : t); if (remember && list[0]?.merchant) learn(list[0].merchant, c, name) },
     saveEntry: async (d, old, remember) => { await net(); if (remember && old?.merchant) learn(old.merchant, d.categoryId); const row = { type: d.type, amount: d.amount, category_id: d.categoryId || null, account_id: d.walletId, to_account_id: d.toId || null, txn_date: d.date, note: d.note || null, scope: d.family ? 'family' : 'self' }; txns = old ? txns.map(t => t.id === old.id ? { ...t, ...row } : t) : [...txns, { ...tx(0, 0, '', ''), merchant: null, source: 'manual', ...row }]; if (old) review = review.filter(r => r.transaction_id !== old.id) },
+    quickAdd: async ({ id, at, draft: d }, mine, apart) => {
+      await net()
+      const before = apart ? undefined : bankTwin(txns, { at, draft: d }, mine)
+      const t = before ? { ...before, category_id: d.categoryId, note: d.note || before.note } : tx(0, d.amount, d.categoryId, d.note, { id, type: d.type, account_id: d.walletId, merchant: null, source: 'manual', created_at: at })
+      txns = [...txns.filter(x => x.id !== t.id), t]
+      return { tx: t, before: before ?? null }
+    },
+    quickUndo: async ({ tx: t, before }) => { await net(); txns = txns.filter(x => x.id !== t.id); if (before) txns = [...txns, before] },
     removeEntry: async t => { await net(); txns = txns.filter(x => x.id !== t.id); review = review.filter(r => r.transaction_id !== t.id) },
     setBalance: async (id, actual) => { await net(); const diff = actual - purse().find(w => w.id === id)!.balance; txns = [...txns, tx(0, Math.abs(diff), '', ADJUSTMENT, { type: diff > 0 ? 'income' : 'expense', account_id: id, category_id: null, merchant: null, source: 'manual' })] },
     ate: async item => { await net(); meals = [...meals, { ...item, id: `ate${Date.now()}`, name: item.title, source: 'plan' }] },

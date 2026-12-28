@@ -48,7 +48,17 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- A second icon that opens on the number pad. Back-tap settings can open an app, so they can open this. -->
+        <activity-alias android:name=".AddPayment" android:targetActivity=".MainActivity" android:exported="true"
+            android:icon="@mipmap/ic_add" android:label="@string/add_payment">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Only the phone system holds BROADCAST_SMS, so no other app can fake a message. -->
         <receiver android:name=".SmsReceiver" android:exported="true" android:permission="android.permission.BROADCAST_SMS">
@@ -60,6 +70,10 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget" />
         </receiver>
         <service android:name=".SpeakTile" android:exported="true" android:icon="@drawable/ic_mark" android:label="Tell Life OS"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+        </service>
+        <service android:name=".PaymentTile" android:exported="true" android:icon="@drawable/ic_rupee" android:label="@string/add_payment"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
         </service>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hold the Life OS icon to see these. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="quick" android:enabled="true" android:icon="@mipmap/ic_add" android:shortcutShortLabel="@string/add_payment">
+        <intent android:action="open.quick" android:targetPackage="in.lifeos.app" android:targetClass="in.lifeos.app.MainActivity"><extra android:name="view" android:value="quick" /></intent>
+    </shortcut>
+    <shortcut android:shortcutId="speak" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/tell">
+        <intent android:action="open.today:speak" android:targetPackage="in.lifeos.app" android:targetClass="in.lifeos.app.MainActivity"><extra android:name="view" android:value="today:speak" /></intent>
+    </shortcut>
+</shortcuts>

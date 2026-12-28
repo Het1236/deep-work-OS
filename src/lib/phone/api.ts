@@ -1,6 +1,7 @@
 'use client'
 // Everything the phone screens read and do, on the same tables as the website.
 // sample.ts offers the same functions on made-up data, for checking screens without signing in.
+import { bankTwin, SAME_MS, type QuickPay, type QuickSaved } from './quick'
 import { createClient } from '@/lib/supabase/client'
 import {
   awardXP, checkAndAwardBadges, createMealWithPhoto, createSession, createTransaction, deleteMeal, deleteTransaction, discardSession, endSession,
@@ -52,6 +53,9 @@ export interface PhoneApi {
   unfile(before: Transaction[], rule: PayeeRule | null): Promise<void>
   saveEntry(draft: EntryDraft, old: Transaction | null, remember?: boolean): Promise<void>
   removeEntry(tx: Transaction): Promise<void>
+  // `mine` are payments typed or matched before. `apart` adds it even when the bank has one like it.
+  quickAdd(p: QuickPay, mine: string[], apart?: boolean): Promise<QuickSaved>
+  quickUndo(r: QuickSaved): Promise<void>
   setBalance(walletId: string, actual: number): Promise<void>
   ate(item: MealPlanItem, date: string): Promise<void>
   unate(mealId: string): Promise<void>
@@ -193,6 +197,31 @@ export function liveApi(userId: string): PhoneApi {
       const { count } = await db.from('transactions').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('txn_date', localYmd())
       await createTransaction({ user_id: userId, ...row, goal_id: null, recurring_id: null, source: 'manual' })
       if (count === 0) await awardXP(userId, 'finance_log', { txn_date: d.date }).catch(console.error)
+    },
+    quickAdd: async ({ id, at, draft: d }, mine, apart) => {
+      const row = { type: d.type, category_id: d.categoryId || null, scope: d.type === 'expense' && d.family ? 'family' as const : 'self' as const }
+      if (!apart) {
+        const near = ok(await db.from('transactions').select('*').eq('user_id', userId).eq('source', 'sms').eq('type', d.type).eq('account_id', d.walletId).eq('amount', d.amount)
+          .gte('created_at', new Date(Date.parse(at) - SAME_MS).toISOString())) as Transaction[]
+        const before = bankTwin(near, { at, draft: d }, mine)
+        if (before) {
+          const change = { category_id: row.category_id, scope: row.scope, note: d.note || before.note }
+          await updateTransaction(before.id, change)
+          ok(await db.from('inbound_signals').update({ status: 'logged' }).eq('transaction_id', before.id).eq('status', 'needs_review'))
+          return { tx: { ...before, ...change }, before }
+        }
+      }
+      const { count } = await db.from('transactions').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('txn_date', localYmd())
+      const { data, error } = await db.from('transactions').insert({ id, created_at: at, user_id: userId, ...row, amount: d.amount, account_id: d.walletId, to_account_id: null, txn_date: d.date, note: d.note || null, goal_id: null, recurring_id: null, source: 'manual' }).select().single()
+      // The first try reached the server but its answer got lost: it is already saved.
+      if (error?.code === '23505') return { tx: ok(await db.from('transactions').select('*').eq('id', id).single()) as Transaction, before: null }
+      if (error) throw error
+      if (count === 0) await awardXP(userId, 'finance_log', { txn_date: d.date }).catch(console.error)
+      return { tx: data as Transaction, before: null }
+    },
+    quickUndo: async ({ tx, before }) => {
+      if (before) await updateTransaction(before.id, { category_id: before.category_id, scope: before.scope, note: before.note })
+      else await deleteTransaction(tx.id)
     },
     removeEntry: async tx => {
       // Its bank message is closed first. Otherwise it would come back as a message that needs a look.

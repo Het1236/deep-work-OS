@@ -4,3 +4,7 @@ local.properties
 *.apk
 *.jks
 signing.properties
+*.pass
+*.lineage
+*.keystore
+*.idsig

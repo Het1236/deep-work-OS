@@ -18,6 +18,7 @@ public final class Widget extends AppWidgetProvider {
         v.setTextViewText(R.id.left, fresh ? s.p.getString("widgetLeft", "Life OS") : "Good to see you");
         v.setTextViewText(R.id.next, fresh ? s.p.getString("widgetNext", "") : "Tap to load today");
         v.setOnClickPendingIntent(R.id.root, Notices.open(c, "today"));
+        v.setOnClickPendingIntent(R.id.pay, Notices.open(c, "quick"));
         v.setOnClickPendingIntent(R.id.plus, Notices.open(c, "today:speak"));
         AppWidgetManager.getInstance(c).updateAppWidget(new ComponentName(c, Widget.class), v);
     }

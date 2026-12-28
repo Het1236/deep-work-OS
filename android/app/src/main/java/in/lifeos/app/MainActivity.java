@@ -213,11 +213,21 @@ public final class MainActivity extends ComponentActivity {
         }
         if (Intent.ACTION_SEND.equals(i.getAction())) waitingText = i.getStringExtra(Intent.EXTRA_TEXT);
         String view = i.getStringExtra("view");
+        // Coming back from the list of recent apps is not a new press on the icon.
+        if (view == null && i.getComponent() != null && i.getComponent().getClassName().endsWith(".AddPayment")
+            && (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) view = "quick";
         if (view != null && view.matches("[a-z]{1,12}(:[a-z]{1,8})?")) waitingView = view;
         i.removeExtra("view");
-        if (first || web.getUrl() == null) web.loadUrl(BuildConfig.SITE + "/m");
+        if (first || web.getUrl() == null) start();
         else if (page != null) handOver();
-        else if (waitingView != null || waitingText != null) web.loadUrl(BuildConfig.SITE + "/m");
+        else if (waitingView != null || waitingText != null) start();
+    }
+
+    /** Opens straight on the screen that was asked for, instead of opening Today first and then moving. */
+    private void start() {
+        String[] v = waitingView == null || waitingText != null ? new String[0] : waitingView.split(":");
+        if (v.length > 0) waitingView = null;
+        web.loadUrl(BuildConfig.SITE + "/m" + (v.length > 0 ? "?v=" + v[0] : "") + (v.length > 1 ? "&c=" + v[1] : ""));
     }
 
     private void handOver() {
