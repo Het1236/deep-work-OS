@@ -12,6 +12,7 @@ import org.json.JSONObject;
 
 final class Notices {
     private static final String MONEY = "payments", LEAVE = "leave";
+    static final String MORNING = "morning", WATCH = "watch", CASH = "cash";
     private static final int MAX_REMINDERS = 20;
 
     private Notices() {}
@@ -20,6 +21,9 @@ final class Notices {
         NotificationManager m = c.getSystemService(NotificationManager.class);
         m.createNotificationChannel(new NotificationChannel(MONEY, "Payments", NotificationManager.IMPORTANCE_DEFAULT));
         m.createNotificationChannel(new NotificationChannel(LEAVE, "Time to leave", NotificationManager.IMPORTANCE_HIGH));
+        m.createNotificationChannel(new NotificationChannel(MORNING, "Morning summary", NotificationManager.IMPORTANCE_DEFAULT));
+        m.createNotificationChannel(new NotificationChannel(WATCH, "Money watch", NotificationManager.IMPORTANCE_DEFAULT));
+        m.createNotificationChannel(new NotificationChannel(CASH, "Weekly cash count", NotificationManager.IMPORTANCE_DEFAULT));
         return m;
     }
 
@@ -48,6 +52,13 @@ final class Notices {
     private static Notification.Action button(Context c, String label, String action, String tx) {
         Intent i = new Intent(c, ActionReceiver.class).setAction(action + "." + tx).putExtra("action", action).putExtra("tx", tx);
         return new Notification.Action.Builder(null, label, PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build();
+    }
+
+    /** Sleep and money, so the words stay hidden on a locked screen that hides sensitive notifications. */
+    static void brief(Context c, String channel, String tag, String title, String text, String view) {
+        manager(c).notify(tag, 1, new Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_mark).setColor(c.getColor(R.color.mint))
+            .setContentTitle(title).setContentText(text.replace('\n', ' ')).setStyle(new Notification.BigTextStyle().bigText(text))
+            .setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open(c, view)).setAutoCancel(true).build());
     }
 
     static void say(Context c, String tag, String title, String text) {

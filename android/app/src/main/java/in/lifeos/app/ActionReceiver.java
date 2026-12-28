@@ -11,6 +11,8 @@ public final class ActionReceiver extends BroadcastReceiver {
         String action = i.getStringExtra("action");
         if ("leave".equals(action)) { Notices.say(c, "leave", i.getStringExtra("title"), i.getStringExtra("text")); return; }
         if ("quietEnd".equals(action)) { Quiet.end(c); return; }
+        if ("morning".equals(action)) { Brief.schedule(c); Brief.check(c, false); return; }
+        if ("cash".equals(action)) { Brief.schedule(c); Brief.cash(c); return; }
         String tx = i.getStringExtra("tx"), token = new Store(c).token();
         if (tx == null || token == null) return;
         PendingResult wait = goAsync();

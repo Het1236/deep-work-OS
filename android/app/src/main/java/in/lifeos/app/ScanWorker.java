@@ -138,6 +138,7 @@ public final class ScanWorker extends Worker {
             } while (i < list.size());
             if (since == 0 && read) s.p.edit().putLong("marker", Math.max(started - OVERLAP, s.p.getLong("marker", 0))).apply();
             s.p.edit().remove("error").apply();
+            if (since == 0) { Brief.schedule(c); Brief.check(c, false); }
             return finish(list.size(), null, Result.success());
         } catch (Api.Refused e) {
             s.unpaired();

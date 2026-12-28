@@ -22,12 +22,12 @@ import type { CaptureAction } from '@/lib/ai/intent'
 import type { ApplyResult } from '@/lib/capture/apply'
 import type {
   DayPlan, DebtStatus, FinanceAccount, FinanceCategory, Habit, HabitLog, InboundSignal, JournalEntry, Meal, MealDraftItem, MealPlanItem,
-  MealType, ProgramDay, SessionDraft, Task, Transaction, WorkoutSet,
+  MealType, ProgramDay, RecurringRule, SessionDraft, Task, Transaction, WorkoutSet,
 } from '@/lib/types'
 
 export type Wallet = FinanceAccount & { balance: number }
 export type PhoneDevice = { id: string; name: string; last_seen_at: string; last_sms_at: string | null; sms_permission: boolean; app_version: string | null; created_at: string }
-export type MoneyData = { txns: Transaction[]; cats: FinanceCategory[]; wallets: Wallet[]; debts: DebtStatus[]; review: InboundSignal[]; rules: PayeeRule[]; lastSms: string | null }
+export type MoneyData = { txns: Transaction[]; cats: FinanceCategory[]; wallets: Wallet[]; debts: DebtStatus[]; review: InboundSignal[]; rules: PayeeRule[]; bills: RecurringRule[]; lastSms: string | null }
 export type BodyData = { day: ProgramDay | null; meals: Meal[]; plan: MealPlanItem[]; proteinGoal: number; trained: Trained[] }
 export type EveningData = { habits: Habit[]; logs: HabitLog[]; journal: JournalEntry | null; tasksDone: Task[]; focus: DayMinutes[]; yesterday: JournalEntry | null }
 export type PastDay = { evening: EveningData; meals: Meal[] }
@@ -101,15 +101,16 @@ export function liveApi(userId: string): PhoneApi {
   const ok = <T>(r: { data: any; error: any }): T => { if (r.error) throw r.error; return r.data as T }
 
   async function money(): Promise<MoneyData> {
-    const [txns, cats, accounts, review, last, rules] = await Promise.all([
+    const [txns, cats, accounts, review, last, rules, bills] = await Promise.all([
       allRows<Transaction>((a, b) => db.from('transactions').select('*').eq('user_id', userId).order('txn_date', { ascending: false }).order('id').range(a, b)),
       db.from('finance_categories').select('*').eq('user_id', userId).order('sort_order').then(r => ok<FinanceCategory[]>(r)),
       db.from('finance_accounts').select('*').eq('user_id', userId).eq('is_active', true).order('sort_order').then(r => ok<FinanceAccount[]>(r)),
       db.from('inbound_signals').select('*').eq('user_id', userId).eq('status', 'needs_review').order('received_at', { ascending: false }).limit(50).then(r => ok<InboundSignal[]>(r)),
       db.from('inbound_signals').select('received_at').eq('user_id', userId).eq('kind', 'sms').order('received_at', { ascending: false }).limit(1).then(r => ok<{ received_at: string }[]>(r)),
       db.from('merchant_rules').select('match,category_id,label').eq('user_id', userId).then(r => ok<PayeeRule[]>(r)),
+      db.from('recurring_rules').select('*').eq('user_id', userId).eq('is_active', true).order('next_run').then(r => ok<RecurringRule[]>(r)),
     ])
-    return { txns, cats, review, rules, wallets: accounts.map(a => ({ ...a, balance: accountBalance(a, txns) })), debts: computeDebtStatuses(txns), lastSms: last[0]?.received_at ?? null }
+    return { txns, cats, review, rules, bills, wallets: accounts.map(a => ({ ...a, balance: accountBalance(a, txns) })), debts: computeDebtStatuses(txns), lastSms: last[0]?.received_at ?? null }
   }
 
   async function body(today: string): Promise<BodyData> {

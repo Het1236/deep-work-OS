@@ -260,6 +260,16 @@ public final class MainActivity extends ComponentActivity {
             case "askBattery": battery(); break;
             case "askHealth": askHealth(); break;
             case "healthNow": HealthWorker.now(this); break;
+            case "alerts": {
+                String at = m.optString("at");
+                store.p.edit().putBoolean("alertMorning", m.optBoolean("morning")).putBoolean("alertMoney", m.optBoolean("money")).putBoolean("alertCash", m.optBoolean("cash"))
+                    .putString("morningAt", at.matches("([01]\\d|2[0-3]):[0-5]\\d") ? at : "07:30").apply();
+                Brief.schedule(this);
+                status();
+                break;
+            }
+            case "briefNow": Brief.check(this, true); break;
+            case "cashDone": store.p.edit().putString("cashDone", LocalDate.now().toString()).apply(); Notices.manager(this).cancel("cash", 1); break;
             case "askDnd": startActivity(new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)); break;
             case "lock": store.p.edit().putBoolean("lock", m.optBoolean("on")).apply(); status(); break;
             case "listen": listen(); break;
@@ -303,7 +313,8 @@ public final class MainActivity extends ComponentActivity {
                 "waiting", waiting.size(), "lastSmsAt", store.p.getLong("lastSmsAt", 0), "lastSentAt", store.p.getLong("lastSentAt", 0), "sentToday", store.sentToday(),
                 "lock", store.p.getBoolean("lock", false), "lockAvailable", canLock(), "version", BuildConfig.VERSION_NAME,
                 "health", Build.VERSION.SDK_INT < 34 ? "none" : Health.allowed(this) ? "on" : "off", "healthAlways", Build.VERSION.SDK_INT >= 34 && Health.inBackground(this),
-                "healthAt", store.p.getLong("healthAt", 0), "healthNights", store.p.getBoolean("healthNights", false), "healthError", store.p.getString("healthError", null), "error", store.p.getString("error", null));
+                "healthAt", store.p.getLong("healthAt", 0), "healthNights", store.p.getBoolean("healthNights", false), "healthError", store.p.getString("healthError", null),
+                "alerts", json("morning", store.p.getBoolean("alertMorning", true), "at", Brief.at(store).toString(), "money", store.p.getBoolean("alertMoney", true), "cash", store.p.getBoolean("alertCash", true)), "error", store.p.getString("error", null));
             runOnUiThread(() -> tell("status", o));
         });
     }

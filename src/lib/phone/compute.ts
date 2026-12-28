@@ -4,7 +4,7 @@ import type { DayPlan, FinanceAccount, FinanceCategory, Habit, HabitLog, Inbound
 import { provesHabit } from '../fitness/gym.ts'
 
 export type Tone = 'mint' | 'coral' | 'iris' | 'sky' | 'honey'
-export type View = 'today' | 'money' | 'body' | 'rooms' | 'focus' | 'story' | 'library' | 'health' | 'catchup' | 'udhaar' | 'close' | 'ask' | 'payments' | 'entry' | 'wallet' | 'payees' | 'payee' | 'quick' | 'sleep'
+export type View = 'today' | 'money' | 'body' | 'rooms' | 'focus' | 'story' | 'library' | 'health' | 'catchup' | 'udhaar' | 'close' | 'ask' | 'payments' | 'entry' | 'wallet' | 'payees' | 'payee' | 'quick' | 'sleep' | 'cash'
 export type DayMinutes = { date: string; minutes: number }
 export type Trained = { date: string; title: string; minutes: number; kg: number; km: number }
 
@@ -147,6 +147,9 @@ export function repeats(txns: Transaction[], today: string): { name: string; amo
   }
   return out.sort((a, b) => a.due.localeCompare(b.due))
 }
+
+/** What someone typed as money. Not a number when it is not one. */
+export const amountOf = (s: string) => Math.round(Number(s.replace(/[,₹\s]/g, '')) * 100) / 100
 
 export const minutesText = (m: number) => m < 60 ? `${Math.round(m)} min` : `${Math.floor(m / 60)} h${Math.round(m % 60) ? ` ${Math.round(m % 60)} min` : ''}`
 

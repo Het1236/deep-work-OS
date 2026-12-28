@@ -27,6 +27,8 @@ export function sampleApi(): PhoneApi {
   ]
   // An account paid several times before anyone named it, and a shop the bank did name.
   txns.push(...[-13, -19, -33, -47].map((d, i) => tx(d, 120 + i * 15, 'misc', 'a/c XX7788', { merchant: 'xx7788' })), tx(-15, 60, 'misc', 'Birthday cake', { merchant: 'xx7788' }), tx(-22, 340, 'misc', 'City Books', { merchant: 'city books' }))
+  // ?watch=1 shows the money watch with something to say.
+  if (new URLSearchParams(window.location.search).get('watch')) txns.push(tx(0, 85, 'food', 'Juice corner', { id: 'w1' }), tx(0, 85, 'food', 'Juice corner', { id: 'w2' }), tx(0, 2400, 'food', 'Hotel dinner', { id: 'w3' }), ...[-40, -45, -50].map(d => tx(d, 150, 'food', 'Thali')))
   let rules: any[] = []
   const learn = (match: string, category_id: string, label?: string) => { rules = [...rules.filter(r => r.match !== match), { match, category_id, label }] }
   let review: any[] = ['p1', 'p2', 'p3'].map((id, i) => ({ id: `s${i}`, transaction_id: id, body: '', received_at: new Date().toISOString(), status: 'needs_review' }))
@@ -63,7 +65,7 @@ export function sampleApi(): PhoneApi {
     const debt: any = { tx: txns.find(t => t.id === 'd1'), direction: 'lent', person: 'Rohan', original: 500, repaid: 500 - owed, outstanding: owed, daysOut: 3, overdue: false }
     return {
       name: 'Het', today: T, stale: false,
-      money: { txns: [...txns], cats, wallets: purse(), debts: owed ? [debt] : [], review: [...review], rules: [...rules], lastSms: new Date(Date.now() - 12 * 60_000).toISOString() },
+      money: { txns: [...txns], cats, wallets: purse(), debts: owed ? [debt] : [], review: [...review], rules: [...rules], bills: [{ id: 'r1', type: 'expense', amount: 1500, note: 'Hostel wifi', account_id: 's', category_id: 'misc', frequency: 'monthly', next_run: day(2), is_active: true } as any], lastSms: new Date(Date.now() - 12 * 60_000).toISOString() },
       plan: { date: T, dayOfWeek: 0, blocks, warnings: [], totals: { kcal: 0, protein_g: 0 } },
       body: { day: programDay, meals: [...meals], plan, proteinGoal: 135, trained: [...trained] },
       evening: { habits, logs: [...logs], journal, tasksDone: [{ id: 'k', title: 'Print lab file' } as any], focus: [...focus], yesterday },

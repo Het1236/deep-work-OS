@@ -1,12 +1,11 @@
 'use client'
 // Every payment by hand: the list, the add and edit form, and correcting a wallet's balance.
 import { useMemo, useState } from 'react'
-import { ADJUSTMENT, entries, exact, flow, niceDate, payee, sameAlready, walletChange, type EntryDraft } from '@/lib/phone/compute'
+import { amountOf, ADJUSTMENT, entries, exact, flow, niceDate, payee, sameAlready, walletChange, type EntryDraft } from '@/lib/phone/compute'
 import { allPayees, payeeKey } from '@/lib/payees'
 import type { Transaction } from '@/lib/types'
 import { Back, Missing, Screen, usePh } from './ui'
 
-const amountOf = (s: string) => Math.round(Number(s.replace(/[,₹\s]/g, '')) * 100) / 100
 const DEBTS = ['lend', 'borrow', 'repayment']
 
 export function EntryRow({ t }: { t: Transaction }) {

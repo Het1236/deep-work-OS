@@ -11,6 +11,7 @@ import Today from './Today'
 import Money from './Money'
 import Body from './Body'
 import Sleep from './Sleep'
+import Cash from './Cash'
 import Focus from './Focus'
 import Capture, { queued } from './Capture'
 import { Quick } from './Quick'
@@ -22,11 +23,11 @@ import { CatchUp, ThisPhone, Udhaar } from './Records'
 import './tokens.css'
 import './phone.css'
 
-const VIEWS: Record<View, () => React.ReactNode> = { today: Today, money: Money, body: Body, sleep: Sleep, rooms: Rooms, focus: Focus, story: Story, library: Library, health: ThisPhone, catchup: CatchUp, udhaar: Udhaar, close: CloseDay, ask: Ask, payments: Payments, entry: Entry, wallet: WalletPage, payees: Payees, payee: PayeePage, quick: Quick }
+const VIEWS: Record<View, () => React.ReactNode> = { today: Today, money: Money, body: Body, sleep: Sleep, cash: Cash, rooms: Rooms, focus: Focus, story: Story, library: Library, health: ThisPhone, catchup: CatchUp, udhaar: Udhaar, close: CloseDay, ask: Ask, payments: Payments, entry: Entry, wallet: WalletPage, payees: Payees, payee: PayeePage, quick: Quick }
 const TABS: { view: View; label: string; icon: IconName; tone: string }[] = [
   { view: 'today', label: 'Today', icon: 'sun', tone: 'sky' }, { view: 'money', label: 'Money', icon: 'rs', tone: 'mint' }, { view: 'body', label: 'Body', icon: 'body', tone: 'coral' }, { view: 'rooms', label: 'Rooms', icon: 'rooms', tone: 'honey' },
 ]
-const GROUND: Partial<Record<View, string>> = { money: 'var(--gm)', health: 'var(--gm)', catchup: 'var(--gm)', payments: 'var(--gm)', entry: 'var(--gm)', wallet: 'var(--gm)', payees: 'var(--gm)', payee: 'var(--gm)', quick: 'var(--gm)', body: 'var(--gc)', sleep: 'var(--gi)', focus: 'var(--gi)', library: '#1a0f08' }
+const GROUND: Partial<Record<View, string>> = { money: 'var(--gm)', health: 'var(--gm)', catchup: 'var(--gm)', payments: 'var(--gm)', entry: 'var(--gm)', wallet: 'var(--gm)', payees: 'var(--gm)', payee: 'var(--gm)', quick: 'var(--gm)', cash: 'var(--gm)', body: 'var(--gc)', sleep: 'var(--gi)', focus: 'var(--gi)', library: '#1a0f08' }
 
 const blank = (stale: boolean): PhoneData => ({ name: '', today: localYmd(), stale, money: null, plan: null, body: null, evening: null, book: null, phone: null, health: null })
 

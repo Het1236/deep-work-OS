@@ -1,9 +1,11 @@
 'use client'
 import { useMemo, useRef, useState } from 'react'
-import { allowance, entries, exact, niceDate, payCards, payee, repeats, rupees, toneOf, weekBars, type PayCard } from '@/lib/phone/compute'
+import { allowance, entries, exact, niceDate, payCards, payee, rupees, toneOf, weekBars, type PayCard } from '@/lib/phone/compute'
 import { payeeKey, payeesToSort, keptLoose, looseToSort } from '@/lib/payees'
 import { Icon } from './icons'
 import { EntryRow } from './Ledger'
+import { bills, moneyWatch } from '@/lib/phone/watch'
+import { cashDue } from './Cash'
 import { ago, isQuiet, Missing, Screen, usePh } from './ui'
 
 function Pay({ card, onSort }: { card: PayCard; onSort: (catId: string, name: string, label?: string) => void }) {
@@ -41,20 +43,26 @@ function Pay({ card, onSort }: { card: PayCard; onSort: (catId: string, name: st
   )
 }
 
+const SEEN = 'lifeos.money.seen'
+const seenNotes = (): string[] => { try { return JSON.parse(localStorage.getItem(SEEN) ?? '[]') } catch { return [] } }
+
 export default function Money() {
   const { data, go, run, api, say } = usePh()
   const [day, setDay] = useState(6)
   const [gone, setGone] = useState<string[]>([])
+  const [seen, setSeen] = useState(seenNotes)
   const m = data.money
   const v = useMemo(() => m && {
     a: allowance(m.cats, m.wallets, m.txns, data.today), bars: weekBars(m.txns, data.today),
-    cards: payCards(m.review, m.txns, m.cats), latest: entries(m.txns, m.cats, '', '').slice(0, 4), soon: repeats(m.txns, data.today),
+    cards: payCards(m.review, m.txns, m.cats), latest: entries(m.txns, m.cats, '', '').slice(0, 4), soon: bills(m.txns, m.bills, m.wallets, data.today), look: moneyWatch({ ...m, rules: m.bills, today: data.today }).filter(w => w.kind !== 'bill'),
     sortable: [...payeesToSort(m.txns, m.cats, m.rules), ...looseToSort(m.txns, m.cats, keptLoose())],
   }, [m, data.today])
   if (!m || !v) return <Screen tabbed ground="var(--gm)" ox="32%"><h1 className="ph-serif" style={{ fontSize: 42 }}>Money</h1><Missing what="Your money" /></Screen>
 
   const { a, bars, soon } = v
   const cards = v.cards.filter(c => !gone.includes(c.tx.id))
+  const notes = v.look.filter(w => !seen.includes(w.id))
+  const hide = (id: string) => { const next = [...seen, id].slice(-100); localStorage.setItem(SEEN, JSON.stringify(next)); setSeen(next) }
   const top = Math.max(...bars.map(b => b.total), 1)
   const odd = m.review.filter(r => !r.transaction_id && !gone.includes(r.id))
   const phone = data.phone?.devices[0]
@@ -84,6 +92,13 @@ export default function Money() {
         </div>
         <div className="ph-between" style={{ marginTop: 12, fontSize: 17 }}><b>{bars[day].label}</b><b>{rupees(bars[day].total)}</b></div>
       </div>
+
+      {cashDue(data.today) && m.wallets.some(w => w.type === 'cash') && <button type="button" className="ph-block ph-honey ph-between" style={{ width: '100%', textAlign: 'left', padding: '16px 20px' }} onClick={() => go('cash')}><span><b style={{ display: 'block', fontSize: 17 }}>Count your cash</b><span style={{ fontWeight: 600, fontSize: 15 }}>One minute, once a week</span></span></button>}
+
+      {notes.length > 0 && <div className="ph-card"><b>Worth a look</b><div className="ph-list">{notes.map(w => <div key={w.id}>
+        <b style={{ display: 'block' }}>{w.title}</b><p className="ph-mu" style={{ fontSize: 15, margin: '2px 0 10px' }}>{w.text}</p>
+        <div className="ph-row" style={{ gap: 8 }}>{(w.tx || w.wallet) && <button type="button" className="ph-btn small ph-mint" onClick={() => w.tx ? go('entry', w.tx) : go('wallet', w.wallet)}>{w.tx ? 'See the payment' : 'Correct it'}</button>}<button type="button" className="ph-btn quiet small" onClick={() => hide(w.id)}>It’s fine</button></div>
+      </div>)}</div></div>}
 
       {cards.length > 0 ? (
         <div>
@@ -115,7 +130,7 @@ export default function Money() {
 
       <div className="ph-card"><b>Latest payments</b><div className="ph-list">{v.latest.map(t => <div key={t.id} style={{ padding: 0 }}><EntryRow t={t} /></div>)}</div><button type="button" className="ph-btn quiet" style={{ width: '100%', marginTop: 12 }} onClick={() => go('payments')}>See all and edit</button></div>
 
-      {soon.length > 0 && <div className="ph-card"><b>Coming up</b><div className="ph-list">{soon.map(r => <div key={r.name} className="ph-between" style={{ alignItems: 'center' }}><span>{r.name}<br /><span className="ph-mu" style={{ fontSize: 14 }}>Around {niceDate(r.due)}</span></span><b>{rupees(r.amount)}</b></div>)}</div></div>}
+      {soon.length > 0 && <div className="ph-card"><b>Coming up</b><div className="ph-list">{soon.map(r => <div key={r.name + r.due} className="ph-between" style={{ alignItems: 'center' }}><span>{r.name}<br /><span className="ph-mu" style={{ fontSize: 14 }}>Around {niceDate(r.due)}{r.short ? `. ${r.short}` : ''}</span></span><b>{rupees(r.amount)}</b></div>)}</div></div>}
 
 
     </Screen>
