@@ -1,6 +1,7 @@
 // Dates, half-hour slots and lists for the planning page. Pure, tested in scripts/test-plan.mts.
 import type { GtdBucket, PlannerBlock, Project, Task, TimeBlock } from '../types.ts'
 import { addDays } from '../phone/compute.ts'
+import { isOver } from '../college/compute.ts'
 
 export type View = 'day' | 'month' | 'lists'
 export type List = Exclude<GtdBucket, 'trash'>
@@ -51,7 +52,7 @@ const planned = (t: Task) => t.gtd_bucket !== 'reference' && t.gtd_bucket !== 't
 export function forDay(tasks: Task[], day: string, today: string) {
   const live = tasks.filter(planned), byDate = inOrder(live.filter(t => open(t) && t.scheduled_date))
   return {
-    late: day === today ? byDate.filter(t => t.scheduled_date! < today) : [],
+    late: day === today ? byDate.filter(t => t.scheduled_date! < today && !isOver(t, today)) : [],
     due: byDate.filter(t => t.scheduled_date === day),
     done: live.filter(t => !open(t) && t.scheduled_date === day),
     undated: [...inList(live, 'next_action'), ...inList(live, 'inbox')],

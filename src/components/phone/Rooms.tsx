@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import type { DayNote, EveningData, PastDay } from '@/lib/phone/api'
 import type { Meal } from '@/lib/types'
 import { addDays, minutesText, noticed, rupees, weekBars } from '@/lib/phone/compute'
+import { dueList, whenDue } from '@/lib/college/compute'
 import { FEEL } from '@/lib/daily/compute'
 import type { AskAnswer } from '@/lib/phone/ask'
 import WeekStory from '../story/Story'
@@ -18,6 +19,7 @@ export function Rooms() {
   const book = data.book?.current
   const bars = data.money ? weekBars(data.money.txns, data.today).map(b => b.total) : []
   const top = Math.max(...bars, 1)
+  const due = data.college ? dueList(data.college.work, data.today)[0] : undefined
   const link = (icon: IconName, label: string, href: string) => <a className="third" href={href}><Icon n={icon} s={25} />{label}</a>
   const room = (icon: IconName, label: string, view: 'close' | 'udhaar' | 'ask' | 'health') => <button type="button" className="third" onClick={() => go(view)}><Icon n={icon} s={25} />{label}</button>
   return (
@@ -37,6 +39,7 @@ export function Rooms() {
           <span style={{ position: 'absolute', left: 18, top: 18 }}><b>Your week</b><span style={{ fontSize: 15, fontWeight: 600 }}>Play the story</span></span>
           <span aria-hidden="true" style={{ position: 'absolute', left: 18, right: 18, bottom: 18, height: 62, display: 'flex', alignItems: 'flex-end', gap: 5 }}>{bars.map((b, i) => <span key={i} style={{ flex: 1, height: Math.max(6, b / top * 62), borderRadius: 7, background: 'currentColor' }} />)}</span>
         </button>
+        <button type="button" className="wide low ph-sky" onClick={() => go('college')}><Icon n="cap" s={34} /><span className="ph-grow1"><b>College</b><span className="ph-clip" style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>{due ? `${due.title}. ${whenDue(due, data.today)}` : 'Classes, attendance, exams'}</span></span></button>
         {link('cal', 'Day plan', '/fitness')}{link('flag', 'Goals', '/goals')}{room('pen', 'Journal', 'close')}
         {room('ppl', 'Udhaar', 'udhaar')}{room('ask', 'Ask', 'ask')}{room('phone', 'Phone', 'health')}
       </div>

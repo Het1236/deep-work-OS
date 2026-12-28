@@ -4,7 +4,7 @@ import type { DayPlan, FinanceAccount, FinanceCategory, Habit, HabitLog, Inbound
 import { provesHabit } from '../fitness/gym.ts'
 
 export type Tone = 'mint' | 'coral' | 'iris' | 'sky' | 'honey'
-export type View = 'today' | 'money' | 'body' | 'rooms' | 'focus' | 'story' | 'library' | 'health' | 'catchup' | 'udhaar' | 'close' | 'ask' | 'payments' | 'entry' | 'wallet' | 'payees' | 'payee' | 'quick' | 'sleep' | 'cash'
+export type View = 'today' | 'money' | 'body' | 'rooms' | 'focus' | 'story' | 'library' | 'health' | 'catchup' | 'udhaar' | 'close' | 'ask' | 'payments' | 'entry' | 'wallet' | 'payees' | 'payee' | 'quick' | 'sleep' | 'cash' | 'college' | 'due' | 'timetable'
 export type DayMinutes = { date: string; minutes: number }
 export type Trained = { date: string; title: string; minutes: number; kg: number; km: number }
 
@@ -98,7 +98,7 @@ export function payCards(review: InboundSignal[], txns: Transaction[], cats: Fin
 
 export type DialEvent = { start: number; end: number; title: string; sub: string; tone: Tone; go: View | null }
 const KIND: Record<TimelineBlock['kind'], [Tone, View | null]> = {
-  sleep: ['iris', null], wake: ['honey', null], routine: ['honey', null], travel: ['sky', null], class: ['sky', null],
+  sleep: ['iris', null], wake: ['honey', null], routine: ['honey', null], travel: ['sky', null], class: ['sky', 'college'],
   run: ['coral', 'body'], lift: ['coral', 'body'], mobility: ['coral', 'body'], meal: ['coral', 'body'], study: ['iris', 'focus'], winddown: ['honey', 'close'],
 }
 const hour = (t: string) => { const [h, m] = t.split(':').map(Number); return h + (m || 0) / 60 }

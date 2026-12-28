@@ -3,6 +3,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { sendMessage, escapeHtml } from '@/lib/telegram/api'
 import { checkEmail, checkPhones } from '@/lib/phone/devices'
 import { addDays, ADJUSTMENT } from '@/lib/phone/compute'
+import { isOver } from '@/lib/college/compute'
+import type { CollegeKind } from '@/lib/types'
 import { eveningText } from '@/lib/phone/evening'
 import { stravaConfigured, StravaRefused } from '@/lib/fitness/strava'
 import { storyText, storyWeek, weekStory } from '@/lib/story/compute'
@@ -34,7 +36,7 @@ function localTime(tz: string, now: Date): LocalTime {
 }
 
 type TaskRow = {
-  title: string; scheduled_date: string | null; gtd_bucket: string
+  title: string; scheduled_date: string | null; gtd_bucket: string; college_kind?: CollegeKind | null
   priority: number; waiting_for_who: string | null; waiting_since: string | null
 }
 
@@ -72,7 +74,7 @@ function buildDebtLines(rows: DebtRow[], ymd: string): string[] {
 function buildAgenda(tasks: TaskRow[], ymd: string): string | null {
   const open = tasks.filter(t => t.gtd_bucket !== 'trash')
   const calendar = open.filter(t => t.gtd_bucket === 'calendar' && t.scheduled_date)
-  const overdue = calendar.filter(t => (t.scheduled_date as string) < ymd)
+  const overdue = calendar.filter(t => (t.scheduled_date as string) < ymd && !isOver(t, ymd))
   const todayItems = calendar.filter(t => t.scheduled_date === ymd)
   const nextActions = open
     .filter(t => t.gtd_bucket === 'next_action')
@@ -116,7 +118,7 @@ async function processUser(admin: Admin, s: Record<string, unknown>, chatId: str
 
   const { data } = await admin
     .from('tasks')
-    .select('title,scheduled_date,gtd_bucket,priority,waiting_for_who,waiting_since')
+    .select('*')
     .eq('user_id', s.user_id)
     .neq('status', 'done')
   const tasks = (data || []) as TaskRow[]

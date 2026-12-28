@@ -1,4 +1,5 @@
 // Numbers for the website's home page, worked out from real entries. Pure, tested in scripts/test-home.mts.
+import { isOver } from '../college/compute.ts'
 import type { Goal, PlannerBlock, Task } from '../types.ts'
 import { addDays, dialEvents, weekday, type DayMinutes, type DialEvent } from '../phone/compute.ts'
 import type { DayPlan } from '../types.ts'
@@ -34,7 +35,7 @@ export function focusWeek(focus: DayMinutes[], today: string) {
 
 // Due today or already late, oldest first.
 export const dueTasks = (tasks: Task[], today: string) => tasks
-  .filter(t => t.status !== 'done' && t.scheduled_date && t.scheduled_date <= today)
+  .filter(t => t.status !== 'done' && t.scheduled_date && t.scheduled_date <= today && !isOver(t, today))
   .sort((a, b) => a.scheduled_date!.localeCompare(b.scheduled_date!) || b.priority - a.priority)
 
 // Pinned goals first. With none pinned, the ones still in progress.

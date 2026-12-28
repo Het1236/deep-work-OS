@@ -1,4 +1,5 @@
 import { parseCapture, estimateMealMacros, type CaptureAction, type CaptureContext } from '@/lib/ai/intent'
+import { kindOf } from '@/lib/college/compute'
 import { formatINR } from '@/lib/finance'
 import { indiaDate } from '@/lib/dates'
 
@@ -90,6 +91,7 @@ export async function applyAction(client: Client, userId: string, a: CaptureActi
         user_id: userId, title: a.title, status: 'todo', priority: 0,
         project_id: project?.id ?? null, scheduled_date: a.scheduledDate,
         gtd_bucket: bucket, is_quick_capture: true,
+        ...(a.scheduledDate && kindOf(a.title) ? { college_kind: kindOf(a.title) } : {}),
       }).select('id').single()
       if (error || !data) throw error || new Error('insert failed')
       const where = bucket === 'inbox' ? '📥 Inbox' : project ? `→ ${project.name}` : 'Next Action'

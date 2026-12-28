@@ -65,10 +65,11 @@ export function moneyWatch(o: { txns: Transaction[]; cats: FinanceCategory[]; wa
 }
 
 /** The morning message. Leaves out whatever is not known instead of guessing. */
-export function morningText(o: { night: Night | null; heart: { diff: number; high: boolean } | null; first: DialEvent | null; leave: string | null; toSpend: number | null; start: string; due: string[]; bills: Bill[]; today: string }): { title: string; text: string } {
+export function morningText(o: { night: Night | null; heart: { diff: number; high: boolean } | null; first: DialEvent | null; leave: string | null; toSpend: number | null; start: string; exams?: string[]; due: string[]; bills: Bill[]; today: string }): { title: string; text: string } {
   const slept = o.night ? o.night.asleep + o.night.nap : 0
   const lines = [
     o.heart?.high && `Your heart rate at rest was ${o.heart.diff} above normal, so take it easier today.`,
+    ...(o.exams ?? []),
     o.first && `First up: ${o.first.title} at ${clock(o.first.start)}${o.leave ? `, leave by ${o.leave}` : ''}.`,
     o.start && `You wanted to start with: ${o.start}`,
     o.due.length > 0 && `Due: ${o.due.slice(0, 2).join(', ')}${o.due.length > 2 ? ` and ${o.due.length - 2} more` : ''}`,

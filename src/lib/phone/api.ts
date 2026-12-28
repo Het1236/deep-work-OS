@@ -4,10 +4,11 @@
 import { bankTwin, SAME_MS, type QuickPay, type QuickSaved } from './quick'
 import { createClient } from '@/lib/supabase/client'
 import {
-  awardXP, checkAndAwardBadges, createMealWithPhoto, createSession, createTransaction, deleteMeal, deleteTransaction, discardSession, endSession,
-  dismissSignal, recordRepayment, toggleHabitLog, updateTransaction, upsertJournalEntry,
+  awardXP, checkAndAwardBadges, createMealWithPhoto, createSession, createTransaction, deleteMeal, deleteTask, deleteTransaction, discardSession, endSession,
+  dismissSignal, recordRepayment, toggleHabitLog, updateTaskStatus, updateTransaction, upsertJournalEntry,
 } from '@/lib/data'
-import { getActiveProgram, getDayPlan, getLastSetsForExercise, getMealPlanWithOptions, logPlannedMeal, saveSession } from '@/lib/fitness/data'
+import { deleteClass, getActiveProgram, getClassSchedule, getCollegeWork, getDayPlan, getTerms, getLastSetsForExercise, getMealPlanWithOptions, logPlannedMeal, saveSession } from '@/lib/fitness/data'
+import type { Lecture, Mark, MarkStatus, Term } from '@/lib/college/compute'
 import { accountBalance, computeDebtStatuses } from '@/lib/finance'
 import { localYmd } from '@/lib/nutrition'
 import { applyCategory, filePayments, rememberPayee, unfilePayments } from '@/lib/autolog/category'
@@ -21,7 +22,7 @@ import type { BackfillRow, ImportPlan } from './backfill'
 import type { CaptureAction } from '@/lib/ai/intent'
 import type { ApplyResult } from '@/lib/capture/apply'
 import type {
-  DayPlan, DebtStatus, FinanceAccount, FinanceCategory, Habit, HabitLog, InboundSignal, JournalEntry, Meal, MealDraftItem, MealPlanItem,
+  ClassScheduleItem, CollegeKind, DayPlan, DebtStatus, FinanceAccount, FinanceCategory, Habit, HabitLog, InboundSignal, JournalEntry, Meal, MealDraftItem, MealPlanItem,
   MealType, ProgramDay, RecurringRule, SessionDraft, Task, Transaction, WorkoutSet,
 } from '@/lib/types'
 
@@ -35,13 +36,16 @@ export type DayNote = { line: string; energy: number | null; tomorrow: string }
 export type HabitTick = { id: string; done: boolean; was: boolean; suggested: boolean }
 export type BookData = { title: string; author: string; page: number; pages: number | null } | null
 export type HealthData = { nights: Night[]; days: DayRow[] }
+export type CollegeData = { terms: Term[]; slots: ClassScheduleItem[]; marks: Mark[]; off: { date: string; note: string | null }[]; work: Task[] }
+export type WorkDraft = { id: string | null; title: string; kind: CollegeKind; course: string; date: string; time: string; minutes: number; place: string }
+export type SlotDraft = { term: string; course: string; title: string; days: number[]; start: string; end: string; place: string }
 export type DeviceData = { ready: boolean; devices: PhoneDevice[]; gapFrom: string | null }
 
 // Each part loads on its own. One that fails is null, so the others still show.
 export type PhoneData = {
   name: string; today: string; stale: boolean
   money: MoneyData | null; plan: DayPlan | null; body: BodyData | null; evening: EveningData | null
-  book: { current: BookData } | null; phone: DeviceData | null; health: HealthData | null
+  book: { current: BookData } | null; phone: DeviceData | null; health: HealthData | null; college: CollegeData | null
 }
 export type Bill = { shop: string | null; total: number; date: string | null; items: { name: string; qty: number; price: number | null }[] }
 export type CatchUp = { rows: BackfillRow[]; last: { id: string; at: string; count: number } | null }
@@ -75,6 +79,15 @@ export interface PhoneApi {
   saveMeal(name: string, type: MealType, items: MealDraftItem[], photo: Blob): Promise<void>
   readBill(imageBase64: string): Promise<Bill>
   saveBill(bill: Bill, categoryId: string, walletId: string, match: Transaction | null): Promise<void>
+  saveTerm(term: Term): Promise<void>
+  addSlots(draft: SlotDraft): Promise<void>
+  removeSlot(id: string): Promise<void>
+  // Null takes the mark away.
+  mark(lectures: Lecture[], status: MarkStatus | null): Promise<void>
+  setOff(dates: string[], off: boolean, note: string): Promise<void>
+  saveWork(draft: WorkDraft): Promise<void>
+  workDone(id: string, done: boolean): Promise<void>
+  removeWork(id: string): Promise<void>
   ask(question: string): Promise<AskAnswer>
   catchUp(): Promise<CatchUp>
   catchUpPreview(picks: { id: string; categoryId: string | null }[]): Promise<ImportPlan['adjustments']>
@@ -167,6 +180,15 @@ export function liveApi(userId: string): PhoneApi {
     return { nights: nights(n), days: d }
   }
 
+  async function college(): Promise<CollegeData> {
+    const [terms, slots, work, marks, off] = await Promise.all([
+      getTerms(userId), getClassSchedule(userId), getCollegeWork(userId),
+      allRows<Mark>((a, b) => db.from('class_attendance').select('date,course,start_time,term,status').eq('user_id', userId).order('date').order('course').order('start_time').range(a, b)),
+      db.from('day_overrides').select('date,note').eq('user_id', userId).eq('kind', 'holiday').order('date').then(r => ok<CollegeData['off']>(r)),
+    ])
+    return { terms, slots, work, marks, off }
+  }
+
   async function phone(): Promise<DeviceData> {
     const d = await call<{ ready: boolean; devices: PhoneDevice[] }>('/api/phone/devices')
     let gapFrom: string | null = null
@@ -182,12 +204,12 @@ export function liveApi(userId: string): PhoneApi {
     story: storyApi(userId),
     async load(today) {
       const part = <T>(p: Promise<T>) => p.catch(e => { console.error('phone: a part did not load', e); return null })
-      const [m, plan, b, e, bk, ph, hl, prof] = await Promise.all([
-        part(money()), part(getDayPlan(userId, today)), part(body(today)), part(evening(today)), part(book()), part(phone()), part(health(today)),
+      const [m, plan, b, e, bk, ph, hl, col, prof] = await Promise.all([
+        part(money()), part(getDayPlan(userId, today)), part(body(today)), part(evening(today)), part(book()), part(phone()), part(health(today)), part(college()),
         part(Promise.resolve(db.from('profiles').select('display_name,username').eq('id', userId).single()).then(r => ok<{ display_name: string | null; username: string }>(r))),
       ])
       const name = String(prof?.display_name || '').trim().split(/\s+/)[0] ?? ''
-      return { name, today, stale: false, money: m, plan, body: b, evening: e, book: bk, phone: ph, health: hl }
+      return { name, today, stale: false, money: m, plan, body: b, evening: e, book: bk, phone: ph, health: hl, college: col }
     },
     sort: (tx, categoryId, name) => applyCategory(db, userId, tx, categoryId, name || null),
     dismiss: dismissSignal,
@@ -298,6 +320,32 @@ export function liveApi(userId: string): PhoneApi {
         scope: 'self', txn_date: bill.date ?? localYmd(), note: bill.shop, recurring_id: null, source: 'manual', details,
       })
     },
+    saveTerm: async t => { ok(await db.from('college_terms').upsert({ user_id: userId, ...t, updated_at: new Date().toISOString() })) },
+    addSlots: async d => {
+      // One insert, so either every day is added or none is.
+      ok(await db.from('class_schedule').insert(d.days.map(day => ({
+        user_id: userId, day_of_week: day, start_time: d.start, end_time: d.end, course_code: d.course.trim() || null, title: d.title.trim() || d.course.trim(), location: d.place.trim() || null, term: d.term, is_active: true,
+      }))))
+    },
+    removeSlot: deleteClass,
+    mark: async (list, status) => {
+      if (status) { ok(await db.from('class_attendance').upsert(list.map(l => ({ user_id: userId, date: l.date, course: l.course, start_time: l.start, term: l.term, status, updated_at: new Date().toISOString() })))); return }
+      for (const l of list) ok(await db.from('class_attendance').delete().eq('user_id', userId).eq('date', l.date).eq('course', l.course).eq('start_time', l.start))
+    },
+    setOff: async (dates, off, note) => {
+      const mine = () => db.from('day_overrides')
+      if (!off) { ok(await mine().delete().eq('user_id', userId).eq('kind', 'holiday').in('date', dates)); return }
+      const there = ok<{ date: string }[]>(await mine().select('date').eq('user_id', userId).eq('kind', 'holiday').in('date', dates)).map(d => d.date)
+      const fresh = dates.filter(d => !there.includes(d))
+      if (fresh.length) ok(await mine().insert(fresh.map(date => ({ user_id: userId, date, kind: 'holiday', note: note.trim() || null }))))
+    },
+    saveWork: async d => {
+      const row = { title: d.title.trim(), college_kind: d.kind, course: d.course || null, scheduled_date: d.date, scheduled_time: d.time || null, time_estimate_minutes: d.minutes || null, description: d.place.trim() || null, gtd_bucket: 'calendar' }
+      if (d.id) ok(await db.from('tasks').update({ ...row, updated_at: new Date().toISOString() }).eq('id', d.id).eq('user_id', userId))
+      else ok(await db.from('tasks').insert({ user_id: userId, status: 'todo', priority: 1, ...row }))
+    },
+    workDone: (id, done) => updateTaskStatus(id, done ? 'done' : 'todo'),
+    removeWork: deleteTask,
     ask: question => call<AskAnswer>('/api/phone/ask', 'POST', { question }),
     catchUp: () => call<CatchUp>('/api/phone/backfill'),
     catchUpPreview: async picks => (await call<{ adjustments: ImportPlan['adjustments'] }>('/api/phone/backfill', 'POST', { picks, dryRun: true })).adjustments,

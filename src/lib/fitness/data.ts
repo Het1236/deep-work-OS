@@ -8,9 +8,10 @@ import type {
   Exercise, Program, ProgramDay, ProgramExercise, Run,
   MealPlanItem, SessionDraft, Workout, WorkoutSet, MetricType,
   ClassScheduleItem, RoutineSettings, DayOverride, MealOption,
-  HrZones, DailyReadiness, Prescription, RunStream, DayPlan,
+  HrZones, DailyReadiness, Prescription, RunStream, DayPlan, Task,
 } from '@/lib/types'
 import { buildDayPlan } from '@/lib/fitness/dayplan'
+import { runsOn, sittings, studyFor, type Term } from '@/lib/college/compute'
 
 const supabase = createClient()
 
@@ -304,6 +305,18 @@ export async function getClassSchedule(userId: string): Promise<ClassScheduleIte
   return (data || []) as ClassScheduleItem[]
 }
 
+export async function getTerms(userId: string): Promise<Term[]> {
+  const { data, error } = await supabase.from('college_terms').select('name,starts_on,ends_on,counted_from,min_pct').eq('user_id', userId).order('starts_on')
+  if (error) throw error
+  return (data || []) as Term[]
+}
+
+export async function getCollegeWork(userId: string): Promise<Task[]> {
+  const { data, error } = await supabase.from('tasks').select('*').eq('user_id', userId).not('college_kind', 'is', null).neq('status', 'done')
+  if (error) throw error
+  return (data || []) as Task[]
+}
+
 export async function upsertClass(userId: string, c: Partial<ClassScheduleItem>): Promise<void> {
   const { error } = await supabase.from('class_schedule').upsert({ user_id: userId, ...c })
   if (error) throw error
@@ -416,12 +429,15 @@ export async function getRunStreams(userId: string, runIds: string[]): Promise<R
 export async function getDayPlan(userId: string, date: string): Promise<DayPlan> {
   const dow = (new Date(`${date}T12:00:00`).getDay() + 6) % 7
 
-  const [classes, routine, overrides, plan, program] = await Promise.all([
+  const [classes, routine, overrides, plan, program, terms, work] = await Promise.all([
     getClassSchedule(userId),
     getRoutineSettings(userId),
     getDayOverrides(userId, date, date),
     getMealPlanWithOptions(userId),
     getActiveProgram(userId),
+    // The day still shows without these.
+    getTerms(userId).catch(e => { console.error('day plan: semesters did not load', e); return [] as Term[] }),
+    getCollegeWork(userId).catch(e => { console.error('day plan: college work did not load', e); return [] as Task[] }),
   ])
 
   const fallback: RoutineSettings = {
@@ -432,7 +448,9 @@ export async function getDayPlan(userId: string, date: string): Promise<DayPlan>
   return buildDayPlan({
     date,
     dayOfWeek: dow,
-    classes: classes.filter(c => c.day_of_week === dow),
+    classes: classes.filter(c => c.day_of_week === dow && runsOn(c, terms, date)),
+    exams: sittings(work, date),
+    study: studyFor(work, date),
     programDay: program?.program_days?.find(d => d.day_of_week === dow) ?? null,
     mealSlots: plan.filter(p => p.day_of_week === dow),
     routine: routine ?? fallback,

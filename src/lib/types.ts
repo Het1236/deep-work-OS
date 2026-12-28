@@ -120,7 +120,13 @@ export type Task = {
   reminder_at: string | null
   reminder_sent: boolean
   created_at: string
+  scheduled_time?: string | null
+  // Set on college work only.
+  college_kind?: CollegeKind | null
+  course?: string | null
 }
+
+export type CollegeKind = 'exam' | 'quiz' | 'assignment' | 'project'
 
 export type GtdContext = {
   id: string

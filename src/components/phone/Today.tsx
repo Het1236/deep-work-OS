@@ -1,9 +1,11 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTheme } from '@/components/ThemeProvider'
-import { allowance, clock, dialEvents, eventAt, rupees, type DialEvent } from '@/lib/phone/compute'
+import { addDays, allowance, clock, dialEvents, eventAt, rupees, type DialEvent } from '@/lib/phone/compute'
 import { FEEL } from '@/lib/daily/compute'
 import { Icon } from './icons'
+import { dueList, whenDue } from '@/lib/college/compute'
+import { Attend, waiting } from './College'
 import { Screen, usePh } from './ui'
 
 const R = 140
@@ -32,6 +34,10 @@ export default function Today() {
   const money = useMemo(() => data.money && allowance(data.money.cats, data.money.wallets, data.money.txns, data.today), [data.money, data.today])
   const protein = data.body ? Math.round(data.body.meals.reduce((s, m) => s + Number(m.protein_g), 0)) : 0
   const goal = data.body?.proteinGoal ?? 0
+
+  const hhmm = `${String(Math.floor(now)).padStart(2, '0')}:${String(Math.floor(now % 1 * 60)).padStart(2, '0')}`
+  const ask = data.college ? waiting(data.college, data.today, hhmm) : []
+  const due = data.college ? dueList(data.college.work, data.today).filter(t => t.scheduled_date! <= addDays(data.today, 7)) : []
 
   function turn(e: React.PointerEvent<SVGSVGElement>) {
     const r = e.currentTarget.getBoundingClientRect()
@@ -81,6 +87,14 @@ export default function Today() {
         <b id="ph-today-felt">How was {now < 4 ? 'yesterday' : 'today'}?</b>
         <div className="ph-chips ph-five">{FEEL.slice(1).map((t, i) => <button key={t} type="button" onClick={() => go('close', String(i + 1))}>{t}</button>)}</div>
       </div>}
+      {ask[0] && <div className="ph-felt ph-sky" style={{ background: 'var(--sky)' }}>
+        <b>Did you go to {ask[0].title}{ask[0].date < data.today ? ' yesterday' : ''}?</b>
+        <Attend key={ask[0].date + ask[0].course + ask[0].start} l={ask[0]} />
+      </div>}
+      {due[0] && <button type="button" className="ph-card ph-row" style={{ padding: '14px 14px 14px 18px', borderRadius: 26, textAlign: 'left' }} onClick={() => go('college')}>
+        <span style={{ width: 12, height: 44, borderRadius: 6, background: 'var(--sky)', flex: 'none' }} />
+        <span className="ph-grow1"><b style={{ display: 'block', fontSize: 17, lineHeight: 1.25 }}>{due[0].title}</b><span className="ph-mu" style={{ fontSize: 14 }}>{whenDue(due[0], data.today)}{due.length > 1 ? `. ${due.length - 1} more this week` : ''}</span></span>
+      </button>}
       {!data.plan && <p className="ph-note">Today’s plan did not load. The rest still works.</p>}
 
       <div className="ph-tiles">

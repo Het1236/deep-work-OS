@@ -40,6 +40,8 @@ export type DayPlanInput = {
   mealSlots: (MealPlanItem & { option?: MealOption | null })[]
   routine: RoutineSettings
   overrides: DayOverride[]
+  exams?: ClassScheduleItem[]        // sat on this very day, holiday or not
+  study?: string[]                   // what the study blocks are for, nearest first
 }
 
 export function buildDayPlan(input: DayPlanInput): DayPlan {
@@ -50,8 +52,13 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
   const skipTraining = overrides.some(o => o.kind === 'skip_training')
   const isHoliday = overrides.some(o => o.kind === 'holiday')
 
-  const classes = (isHoliday ? [] : input.classes)
-    .filter(c => c.is_active && c.day_of_week === dayOfWeek)
+  const exams = input.exams ?? []
+  const classes = [
+    ...(isHoliday ? [] : input.classes).filter(c => c.is_active && c.day_of_week === dayOfWeek
+      // You cannot be in a lecture during an exam.
+      && !exams.some(e => toMin(e.start_time) < toMin(c.end_time) && toMin(c.start_time) < toMin(e.end_time))),
+    ...exams,
+  ]
     .sort((a, b) => a.start_time.localeCompare(b.start_time))
 
   const wake = toMin(routine.wake_time)
@@ -232,13 +239,15 @@ export function buildDayPlan(input: DayPlanInput): DayPlan {
   }
   if (cursor < windDownStart) gaps.push([cursor, windDownStart])
 
+  const study = input.study ?? []
+  let studied = 0
   for (const [gs, ge] of gaps) {
     let s = gs
     while (ge - s >= MIN_BLOCK) {
       const e = Math.min(s + MAX_BLOCK, ge)
       blocks.push({
         start: toHHMM(s), end: toHHMM(e), kind: 'study',
-        title: 'Study block', meta: `${e - s} min`,
+        title: study.length ? `Study: ${study[studied++ % study.length]}` : 'Study block', meta: `${e - s} min`,
       })
       s = e
     }

@@ -60,6 +60,15 @@ export function sampleApi(): PhoneApi {
     for (let at = 0, k = 0; at < long; k++) { const type = [4, 5, 4, 6, 4, 1][k % 6], s = Math.min(long - at, [35, 40, 22, 18, 14, 4 + k % 5][k % 6] * 60); stages.push([at, s, type]); at += s }
     return { start_at: start.toISOString(), end_at: new Date(+start + long * 1000).toISOString(), stages, low_hr: i ? 53 + i * 5 % 4 : asked === 'high' ? 63 : 54, avg_hr: 60, spo2_avg: 96, spo2_min: 92 }
   })
+  // ?college=old has classes without dates, ?college=new has nothing, ?college=soon starts later.
+  const mode = new URLSearchParams(window.location.search).get('college'), dw = (new Date(`${T}T12:00:00`).getDay() + 6) % 7
+  const slot = (day: number, start: string, end: string, course_code: string, title: string, o: any = {}): any => ({ id: `c${n++}`, day_of_week: day, start_time: `${start}:00`, end_time: `${end}:00`, course_code, title, location: 'Room 204', term: 'SEM5', is_active: true, ...o })
+  let slots: any[] = mode === 'new' ? [] : [slot(dw, '00:00', '00:01', 'EC201', 'Signals and systems'), slot(dw, '23:57', '23:58', 'CS210', 'Databases'), slot((dw + 6) % 7, '09:00', '10:00', 'EC201', 'Signals and systems'), slot((dw + 5) % 7, '11:00', '12:00', 'CS210', 'Databases')]
+  let terms: any[] = mode === 'new' || mode === 'old' ? [] : [{ name: 'SEM5', starts_on: day(mode === 'soon' ? 5 : -21), ends_on: day(60), counted_from: day(mode === 'soon' ? 5 : -21), min_pct: 75 }]
+  let marks: any[] = terms.length && mode !== 'soon' ? [-7, -14, -21].map((d, i) => ({ date: day(d), course: 'EC201', start_time: '00:00:00', term: 'SEM5', status: i ? 'present' : 'absent' })) : []
+  let off: any[] = []
+  const job = (id: string, title: string, college_kind: string, d: number, o: any = {}): any => ({ id, title, college_kind, course: 'EC201', scheduled_date: day(d), scheduled_time: null, description: null, time_estimate_minutes: null, status: 'todo', gtd_bucket: 'calendar', priority: 1, created_at: '2026-01-01T00:00:00Z', ...o })
+  let work: any[] = mode === 'new' ? [] : [job('e1', 'Signals and systems exam', 'exam', 6, { scheduled_time: '10:00:00', description: 'Hall 2', time_estimate_minutes: 120 }), job('a1', 'Lab report 3', 'assignment', 1), job('x', 'Old quiz', 'quiz', -2)]
   const load = async (): Promise<PhoneData> => {
     await net()
     const debt: any = { tx: txns.find(t => t.id === 'd1'), direction: 'lent', person: 'Rohan', original: 500, repaid: 500 - owed, outstanding: owed, daysOut: 3, overdue: false }
@@ -71,6 +80,7 @@ export function sampleApi(): PhoneApi {
       evening: { habits, logs: [...logs], journal, tasksDone: [{ id: 'k', title: 'Print lab file' } as any], focus: [...focus], yesterday },
       book: { current: { title: 'Atomic Habits', author: 'James Clear', page: 142, pages: 310 } },
       health: { nights: nights(slept), days: slept.length ? [{ date: T, steps: 6240, load: 74, covered: 520 }] : [] },
+      college: { terms: [...terms], slots: [...slots], marks: [...marks], off: [...off], work: work.filter(w => w.status !== 'done') },
       phone: { ready: true, gapFrom: '2026-09-30T14:00:00Z', devices: [{ id: 'dev', name: 'My phone', last_seen_at: new Date(Date.now() - 12 * 60_000).toISOString(), last_sms_at: new Date(Date.now() - 12 * 60_000).toISOString(), sms_permission: true, app_version: '1.0', created_at: T }] },
     }
   }
@@ -119,6 +129,14 @@ export function sampleApi(): PhoneApi {
     saveMeal: async (name, meal_type, items) => { await net(); meals = [...meals, { id: `ph${Date.now()}`, name, meal_type, protein_g: items.reduce((s, i) => s + i.protein_g, 0), kcal: 600, source: 'photo' }] },
     readBill: async () => { await wait(700); return { shop: 'Campus canteen', total: 231, date: T, items: [{ name: 'Masala dosa', qty: 2, price: 160 }, { name: 'Lassi', qty: 1, price: 71 }] } },
     saveBill: async () => { await net() },
+    saveTerm: async t => { await net(); terms = [...terms.filter(x => x.name !== t.name), t].sort((a, b) => a.starts_on.localeCompare(b.starts_on)) },
+    addSlots: async d => { await net(); slots = [...slots, ...d.days.map(x => slot(x, d.start, d.end, d.course, d.title || d.course, { term: d.term, location: d.place || null }))] },
+    removeSlot: async id => { await net(); slots = slots.filter(s => s.id !== id) },
+    mark: async (list, status) => { await net(); marks = marks.filter(m => !list.some(l => l.date === m.date && l.course === m.course && m.start_time.startsWith(l.start))); if (status) marks = [...marks, ...list.map(l => ({ date: l.date, course: l.course, start_time: `${l.start}:00`, term: l.term, status }))] },
+    setOff: async (dates, on, note) => { await net(); off = [...off.filter(o => !dates.includes(o.date)), ...(on ? dates.map(date => ({ date, note: note || null })) : [])].sort((a, b) => a.date.localeCompare(b.date)) },
+    saveWork: async d => { await net(); const w = job(d.id ?? `w${n++}`, d.title, d.kind, 0, { course: d.course || null, scheduled_date: d.date, scheduled_time: d.time || null, description: d.place || null, time_estimate_minutes: d.minutes || null }); work = [...work.filter(x => x.id !== w.id), w] },
+    workDone: async (id, done) => { await net(); work = work.map(w => w.id === id ? { ...w, status: done ? 'done' : 'todo' } : w) },
+    removeWork: async id => { await net(); work = work.filter(w => w.id !== id) },
     ask: async q => { await wait(600); return { headline: '₹1,850', detail: `Spent in Food & Dining, 1 December to 23 December`, unit: '₹', count: 3, rows: [{ date: T, title: 'Paneer and curd', value: 310 }, { date: day(-3), title: 'Campus canteen', value: 320 }, { date: day(-4), title: `Matches “${q.slice(0, 12)}”`, value: 640 }] } },
     catchUp: async () => { await net(); return { rows: last ? [] : rows, last } },
     catchUpPreview: async p => p.length ? [{ id: 'a', wallet: 'k', date: '2026-12-06', from: { type: 'income', amount: 2100 }, to: { type: 'income', amount: 2465 } }] : [],
