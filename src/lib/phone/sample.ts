@@ -66,9 +66,11 @@ export function sampleApi(): PhoneApi {
   let slots: any[] = mode === 'new' ? [] : [slot(dw, '00:00', '00:01', 'EC201', 'Signals and systems'), slot(dw, '23:57', '23:58', 'CS210', 'Databases'), slot((dw + 6) % 7, '09:00', '10:00', 'EC201', 'Signals and systems'), slot((dw + 5) % 7, '11:00', '12:00', 'CS210', 'Databases')]
   let terms: any[] = mode === 'new' || mode === 'old' ? [] : [{ name: 'SEM5', starts_on: day(mode === 'soon' ? 5 : -21), ends_on: day(60), counted_from: day(mode === 'soon' ? 5 : -21), min_pct: 75 }]
   let marks: any[] = terms.length && mode !== 'soon' ? [-7, -14, -21].map((d, i) => ({ date: day(d), course: 'EC201', start_time: '00:00:00', term: 'SEM5', status: i ? 'present' : 'absent' })) : []
-  let off: any[] = []
+  let off: any[] = [], cal: any = mode === 'google' ? { name: 'SEM5', synced_at: new Date(Date.now() - 25 * 60_000).toISOString(), problem: null } : null
+  const fromGoogle = (on: boolean) => { slots = slots.map(s => ({ ...s, source: on ? 'google' : null })); work = work.map(w => ({ ...w, gcal_id: on ? w.id : null })) }
   const job = (id: string, title: string, college_kind: string, d: number, o: any = {}): any => ({ id, title, college_kind, course: 'EC201', scheduled_date: day(d), scheduled_time: null, description: null, time_estimate_minutes: null, status: 'todo', gtd_bucket: 'calendar', priority: 1, created_at: '2026-01-01T00:00:00Z', ...o })
   let work: any[] = mode === 'new' ? [] : [job('e1', 'Signals and systems exam', 'exam', 6, { scheduled_time: '10:00:00', description: 'Hall 2', time_estimate_minutes: 120 }), job('a1', 'Lab report 3', 'assignment', 1), job('x', 'Old quiz', 'quiz', -2)]
+  if (cal) { fromGoogle(true); slots.push(slot(dw, '12:00', '13:00', 'MA400', 'TA: Probability', { counts: false, source: 'google' }), slot((dw + 2) % 7, '15:00', '16:00', 'CS210', 'Extra class', { from_date: day(2), until_date: day(2), source: 'google' })) }
   const load = async (): Promise<PhoneData> => {
     await net()
     const debt: any = { tx: txns.find(t => t.id === 'd1'), direction: 'lent', person: 'Rohan', original: 500, repaid: 500 - owed, outstanding: owed, daysOut: 3, overdue: false }
@@ -80,7 +82,7 @@ export function sampleApi(): PhoneApi {
       evening: { habits, logs: [...logs], journal, tasksDone: [{ id: 'k', title: 'Print lab file' } as any], focus: [...focus], yesterday },
       book: { current: { title: 'Atomic Habits', author: 'James Clear', page: 142, pages: 310 } },
       health: { nights: nights(slept), days: slept.length ? [{ date: T, steps: 6240, load: 74, covered: 520 }] : [] },
-      college: { terms: [...terms], slots: [...slots], marks: [...marks], off: [...off], work: work.filter(w => w.status !== 'done') },
+      college: { terms: [...terms], slots: [...slots], marks: [...marks], off: [...off], cal, work: work.filter(w => w.status !== 'done') },
       phone: { ready: true, gapFrom: '2026-09-30T14:00:00Z', devices: [{ id: 'dev', name: 'My phone', last_seen_at: new Date(Date.now() - 12 * 60_000).toISOString(), last_sms_at: new Date(Date.now() - 12 * 60_000).toISOString(), sms_permission: true, app_version: '1.0', created_at: T }] },
     }
   }
@@ -134,6 +136,9 @@ export function sampleApi(): PhoneApi {
     removeSlot: async id => { await net(); slots = slots.filter(s => s.id !== id) },
     mark: async (list, status) => { await net(); marks = marks.filter(m => !list.some(l => l.date === m.date && l.course === m.course && m.start_time.startsWith(l.start))); if (status) marks = [...marks, ...list.map(l => ({ date: l.date, course: l.course, start_time: `${l.start}:00`, term: l.term, status }))] },
     setOff: async (dates, on, note) => { await net(); off = [...off.filter(o => !dates.includes(o.date)), ...(on ? dates.map(date => ({ date, note: note || null })) : [])].sort((a, b) => a.date.localeCompare(b.date)) },
+    linkCalendar: async url => { await net(); if (!url.includes('basic.ics')) throw new Error('That is not the secret address'); cal = { name: 'SEM5', synced_at: new Date().toISOString(), problem: null }; fromGoogle(true); return { name: 'SEM5', changed: true, classes: slots.length, work: work.length, off: 0, ignored: [] } },
+    syncCalendar: async due => { if (due) return null; await net(); cal = { ...cal, synced_at: new Date().toISOString() }; return { name: 'SEM5', changed: false, classes: slots.length, work: work.length, off: 0, ignored: [] } },
+    unlinkCalendar: async () => { await net(); cal = null; fromGoogle(false) },
     saveWork: async d => { await net(); const w = job(d.id ?? `w${n++}`, d.title, d.kind, 0, { course: d.course || null, scheduled_date: d.date, scheduled_time: d.time || null, description: d.place || null, time_estimate_minutes: d.minutes || null }); work = [...work.filter(x => x.id !== w.id), w] },
     workDone: async (id, done) => { await net(); work = work.map(w => w.id === id ? { ...w, status: done ? 'done' : 'todo' } : w) },
     removeWork: async id => { await net(); work = work.filter(w => w.id !== id) },

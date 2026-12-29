@@ -1,10 +1,11 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { phoneFromRequest } from '@/lib/phone/devices'
 import { allRows } from '@/lib/phone/rows'
 import { addDays, allowance, clock, dialEvents } from '@/lib/phone/compute'
 import { bills, moneyWatch, morningText } from '@/lib/phone/watch'
 import { collegeAlerts, counts, dueList, isSitting, runsOn, sittings, at as timeText, termOn, type Mark, type Term } from '@/lib/college/compute'
+import { syncCalendar } from '@/lib/college/sync'
 import { accountBalance } from '@/lib/finance'
 import { buildDayPlan } from '@/lib/fitness/dayplan'
 import { look, nights, type NightRow } from '@/lib/health/sleep'
@@ -19,6 +20,8 @@ export async function POST(request: Request) {
   const phone = await phoneFromRequest(admin, request)
   if (!phone) return NextResponse.json({ ok: false }, { status: 401 })
   const p: { morning?: boolean } = await request.json().catch(() => ({}))
+  // The phone asks every few hours, which keeps the calendar fresh even when nobody opens the app.
+  after(() => syncCalendar(admin, phone.userId, 60).catch(e => console.error('calendar failed', e?.message)))
   const me = phone.userId, now = new Date(), today = now.toLocaleDateString('en-CA', { timeZone: ZONE })
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const ok = <T>(r: { data: any; error: any }): T => { if (r.error) throw r.error; return r.data as T }

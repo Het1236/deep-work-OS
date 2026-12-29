@@ -7,7 +7,7 @@ export type Term = { name: string; starts_on: string; ends_on: string; counted_f
 export type MarkStatus = 'present' | 'absent' | 'cancelled'
 export type Mark = { date: string; course: string; start_time: string; term: string; status: MarkStatus }
 export type Lecture = { date: string; course: string; title: string; start: string; end: string; place: string | null; term: string }
-type Slot = Pick<ClassScheduleItem, 'day_of_week' | 'start_time' | 'end_time' | 'course_code' | 'title' | 'location' | 'term' | 'is_active'>
+type Slot = Pick<ClassScheduleItem, 'day_of_week' | 'start_time' | 'end_time' | 'course_code' | 'title' | 'location' | 'term' | 'is_active' | 'from_date' | 'until_date' | 'skip_dates' | 'counts'>
 type Due = Pick<Task, 'id' | 'title' | 'status' | 'scheduled_date' | 'scheduled_time' | 'college_kind' | 'course' | 'description' | 'time_estimate_minutes' | 'created_at'>
 
 export const KINDS: { key: CollegeKind; label: string; minutes: number }[] = [
@@ -27,7 +27,8 @@ export const at = (t: string) => { const [h, m] = t.split(':').map(Number); retu
 
 export const termOn = (terms: Term[], day: string) => terms.find(t => t.starts_on <= day && day <= t.ends_on) ?? null
 /** A class whose semester has no dates yet always counts, as it did before semesters had dates. */
-export const runsOn = (c: Pick<Slot, 'term'>, terms: Term[], day: string) => {
+export const runsOn = (c: Pick<Slot, 'term' | 'from_date' | 'until_date' | 'skip_dates'>, terms: Term[], day: string) => {
+  if ((c.from_date && day < c.from_date) || (c.until_date && day > c.until_date) || c.skip_dates?.includes(day)) return false
   const t = terms.find(t => t.name === c.term)
   return !t || (t.starts_on <= day && day <= t.ends_on)
 }
@@ -54,7 +55,7 @@ const span = (from: string, to: string) => Array.from({ length: Math.max(0, days
 export function counts(term: Term, slots: Slot[], marks: Mark[], off: string[], today: string, now: string): { courses: CourseCount[]; open: Lecture[] } {
   const by = new Map<string, CourseCount>(), open: Lecture[] = []
   const row = (course: string, title: string) => { const r = by.get(course) ?? { course, title, went: 0, missed: 0, unmarked: 0, left: 0, pct: null, canMiss: null }; by.set(course, r); return r }
-  const mine = slots.filter(c => c.term === term.name)
+  const mine = slots.filter(c => c.term === term.name && c.counts !== false)
   for (const c of mine) if (c.is_active) row(courseOf(c), c.title)
   // Marks are counted by themselves, so changing the timetable later never loses them.
   const kept = marks.filter(m => m.term === term.name && m.date >= term.counted_from && m.date <= term.ends_on)

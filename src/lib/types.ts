@@ -124,6 +124,7 @@ export type Task = {
   // Set on college work only.
   college_kind?: CollegeKind | null
   course?: string | null
+  gcal_id?: string | null
 }
 
 export type CollegeKind = 'exam' | 'quiz' | 'assignment' | 'project'
@@ -721,6 +722,12 @@ export type ClassScheduleItem = {
   location: string | null
   term: string | null
   is_active: boolean
+  // Set when it comes from Google Calendar: the dates it runs between and the ones it skips.
+  from_date?: string | null
+  until_date?: string | null
+  skip_dates?: string[] | null
+  counts?: boolean             // false for teaching hours: in the day, without attendance
+  source?: 'google' | null
 }
 
 export type RoutineSettings = {

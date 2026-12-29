@@ -19,7 +19,7 @@ const offDays = (c: CollegeData) => c.off.map(o => o.date)
 export function waiting(c: CollegeData, today: string, now: string): Lecture[] {
   return [addDays(today, -1), today].flatMap(d => {
     const t = termOn(c.terms, d)
-    return t && d >= t.counted_from ? lecturesOn(d, c.slots.filter(s => s.term === t.name), [t], offDays(c)).filter(l => (d < today || l.end <= now) && !markOf(l, c.marks)) : []
+    return t && d >= t.counted_from ? lecturesOn(d, c.slots.filter(s => s.term === t.name && s.counts !== false), [t], offDays(c)).filter(l => (d < today || l.end <= now) && !markOf(l, c.marks)) : []
   })
 }
 
@@ -39,6 +39,8 @@ export function College() {
   if (!c) return <Screen ground={COLLEGE_GROUND}><Back title="College" to="rooms" /><Missing what="College" /></Screen>
   const due = dueList(c.work, today), lectures = term ? lecturesOn(today, c.slots.filter(s => s.term === term.name), [term], offDays(c)) : []
   const undated = [...new Set(c.slots.map(s => s.term).filter((t): t is string => !!t && !c.terms.some(x => x.name === t)))]
+  // Teaching hours are shown without asking whether you went.
+  const counted = new Set(c.slots.filter(s => s.counts !== false).map(s => `${courseOf(s)}|${s.start_time.slice(0, 5)}`))
   const next = c.terms.find(t => t.starts_on > today), older = sum?.open.filter(l => l.date !== today) ?? []
   const isOff = offDays(c).includes(today)
   const act = async (job: () => Promise<unknown>, done: string) => { if (busy) return; setBusy(true); await run(job, done); setBusy(false) }
@@ -51,6 +53,7 @@ export function College() {
         <p style={{ margin: '10px 0 16px', fontWeight: 600 }}>{next ? 'No classes until then.' : undated.length ? `${undated[0]} has no dates, so its classes stay in your day all year. Set the dates and they stop by themselves.` : 'Add its dates and classes. Then Life OS can count your attendance.'}</p>
         <div style={{ display: 'grid', gap: 10 }}>
           {next ? <button type="button" className="ph-btn ink" onClick={() => go('timetable', next.name)}>Check the timetable</button> : undated.length > 0 && <button type="button" className="ph-btn ink" onClick={() => go('timetable', undated[0])}>Set the dates of {undated[0]}</button>}
+          {!next && !c.cal && <button type="button" className="ph-btn quiet" onClick={() => go('timetable', 'new')}>Connect Google Calendar</button>}
           {!next && <button type="button" className={`ph-btn ${undated.length ? 'quiet' : 'ink'}`} onClick={() => go('timetable', 'new')}>Start a new semester</button>}
         </div>
       </div>}
@@ -66,9 +69,9 @@ export function College() {
       {term && sum && <>
         <h2 style={{ fontSize: 20 }}>Today</h2>
         {lectures.length ? <div className="ph-card" style={{ display: 'grid', gap: 18 }}>
-          {lectures.map(l => <div key={l.course + l.start} style={{ display: 'grid', gap: 10 }}><span><b style={{ display: 'block' }}>{l.title}</b><span className="ph-mu" style={{ fontSize: 14 }}>{at(l.start)} to {at(l.end)}{l.place ? `, ${l.place}` : ''}</span></span><Attend l={l} status={markOf(l, c.marks)} /></div>)}
+          {lectures.map(l => <div key={l.course + l.start} style={{ display: 'grid', gap: 10 }}><span><b style={{ display: 'block' }}>{l.title}</b><span className="ph-mu" style={{ fontSize: 14 }}>{at(l.start)} to {at(l.end)}{l.place ? `, ${l.place}` : ''}</span></span>{counted.has(`${l.course}|${l.start}`) && <Attend l={l} status={markOf(l, c.marks)} />}</div>)}
           <button type="button" className="ph-btn quiet small" disabled={busy} onClick={() => act(() => api.setOff([today], true, ''), 'No college today')}>No college today</button>
-        </div> : <div className="ph-note ph-between" style={{ alignItems: 'center' }}><span>{isOff ? 'No college today.' : 'No classes today.'}</span>{isOff && <button type="button" className="ph-btn quiet small" style={{ background: 'var(--s1)' }} disabled={busy} onClick={() => act(() => api.setOff([today], false, ''), 'Classes are back')}>There is college</button>}</div>}
+        </div> : <div className="ph-note ph-between" style={{ alignItems: 'center' }}><span>{isOff ? 'No college today.' : 'No classes today.'}</span>{isOff && c.off.find(o => o.date === today)?.source !== 'google' && <button type="button" className="ph-btn quiet small" style={{ background: 'var(--s1)' }} disabled={busy} onClick={() => act(() => api.setOff([today], false, ''), 'Classes are back')}>There is college</button>}</div>}
 
         {older.length > 0 && <div className="ph-card" style={{ display: 'grid', gap: 18 }}>
           <b>{older.length} earlier {older.length === 1 ? 'class is' : 'classes are'} not marked</b>
@@ -96,6 +99,9 @@ export function Due() {
   if (!c) return <Screen ground={COLLEGE_GROUND}><Back title="College work" to="college" /><Missing what="College" /></Screen>
   const old = id && id !== 'new' ? c.work.find(t => t.id === id) : undefined
   if (id && id !== 'new' && !old) return <Screen ground={COLLEGE_GROUND}><Back title="College work" to="college" /><p className="ph-note">This one is finished or was removed.</p></Screen>
+  if (old?.gcal_id && c.cal) return <Screen ground={COLLEGE_GROUND}><Back title="College work" to="college" />
+    <div className="ph-card" style={{ display: 'grid', gap: 6 }}><b style={{ fontSize: 20 }}>{old.title}</b><span>{whenDue(old, data.today)}</span>{old.description && <span className="ph-mu">{old.description}</span>}</div>
+    <p className="ph-note">This comes from your Google Calendar. Change it there and it changes here.</p></Screen>
   return <DueForm old={old} c={c} />
 }
 
@@ -147,10 +153,37 @@ export function Timetable() {
     <Screen ground={COLLEGE_GROUND}>
       <Back title={name ?? 'New semester'} to="college" />
       {(names.length > 1 || (name && names.length > 0)) && <div className="ph-pick" role="group" aria-label="Semester">{names.map(n => <button key={n} type="button" aria-pressed={n === name} style={n === name ? { background: 'var(--sky)', color: 'var(--on)' } : undefined} onClick={() => { if (n !== name) go('timetable', n) }}>{n}</button>)}{name && <button type="button" className="more" onClick={() => go('timetable', 'new')}>New semester</button>}</div>}
+      {(!c.cal || name === c.cal.name || !name) && <Google c={c} />}
       <TermForm key={`${name}${term?.ends_on}`} name={name} term={term} c={c} />
       {name && term && <><Slots name={name} c={c} /><OffDays c={c} term={term} /></>}
     </Screen>
   )
+}
+
+const ago = (iso: string) => { const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000)); return m < 2 ? 'just now' : m < 60 ? `${m} minutes ago` : m < 120 ? 'an hour ago' : m < 1440 ? `${Math.floor(m / 60)} hours ago` : `on ${niceDate(new Date(iso).toLocaleDateString('en-CA'))}` }
+function Google({ c }: { c: CollegeData }) {
+  const { api, run, go, say } = usePh(), cal = c.cal
+  const [open, setOpen] = useState(false), [url, setUrl] = useState(''), [busy, setBusy] = useState(false), [sure, setSure] = useState(false)
+  const act = async (job: () => Promise<unknown>, done?: string) => { if (busy) return false; setBusy(true); const ok = await run(job, done); setBusy(false); return ok }
+  if (cal) return <div className="ph-card" style={{ display: 'grid', gap: 12 }}>
+    <span><b style={{ display: 'block' }}>From Google Calendar, {cal.name}</b><span className="ph-mu" style={{ fontSize: 14 }}>{cal.synced_at ? `Updated ${ago(cal.synced_at)}. ` : ''}Change classes in Google and they change here.</span></span>
+    {cal.problem && <p className="ph-note" role="status">{cal.problem}</p>}
+    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+      <button type="button" className="ph-btn ph-sky small" disabled={busy} onClick={async () => { let r: Awaited<ReturnType<typeof api.syncCalendar>> = null; if (await act(async () => { r = await api.syncCalendar(false) })) say((r as { changed: boolean } | null)?.changed ? 'Updated from Google' : 'Nothing new in Google') }}>{busy ? 'Working…' : 'Update now'}</button>
+      <button type="button" className="ph-btn quiet small" disabled={busy} onClick={() => { if (!sure) { setSure(true); return } setSure(false); void act(() => api.unlinkCalendar(), 'Disconnected. Your classes stay') }}>{sure ? 'Tap again to disconnect' : 'Disconnect'}</button>
+    </div>
+  </div>
+  if (!open) return <button type="button" className="ph-card ph-between" style={{ alignItems: 'center', textAlign: 'left' }} onClick={() => setOpen(true)}><span className="ph-grow1"><b style={{ display: 'block' }}>Connect Google Calendar</b><span className="ph-mu" style={{ fontSize: 14 }}>Classes, changes and exams come by themselves</span></span><Icon n="cal" s={22} /></button>
+  return <form className="ph-card" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr)', gap: 14 }} onSubmit={async e => {
+    e.preventDefault(); let r: { name: string; classes: number; work: number } | null = null
+    if (url.trim() && await act(async () => { r = await api.linkCalendar(url) })) { const x = r as unknown as { name: string; classes: number; work: number }; setUrl(''); setOpen(false); go('timetable', x.name); say(`${x.name} is connected: ${x.classes} weekly classes, ${x.work} exams and deadlines`) }
+  }}>
+    <b>Connect Google Calendar</b>
+    <ol style={{ listStyle: 'decimal', margin: 0, paddingLeft: 20, display: 'grid', gap: 6, fontSize: 15 }}><li>Open calendar.google.com on a computer.</li><li>Next to your semester’s calendar, tap the three dots, then Settings and sharing.</li><li>Under Integrate calendar, copy “Secret address in iCal format”.</li><li>Paste it here.</li></ol>
+    <label><span className="ph-label">Secret address</span><input className="ph-field" type="password" autoComplete="off" spellCheck={false} value={url} placeholder="https://calendar.google.com/calendar/ical/…" onChange={e => setUrl(e.target.value)} /></label>
+    <span className="ph-mu" style={{ fontSize: 14 }}>Anyone with this address can read that calendar, so do not send it to anyone. Life OS can only read it, never change it.</span>
+    <button className="ph-btn ph-sky" disabled={busy || !url.trim()}>{busy ? 'Reading your calendar…' : 'Connect'}</button>
+  </form>
 }
 
 function TermForm({ name, term, c }: { name: string | null; term?: Term; c: CollegeData }) {
@@ -181,7 +214,7 @@ function TermForm({ name, term, c }: { name: string | null; term?: Term; c: Coll
 }
 
 function Slots({ name, c }: { name: string; c: CollegeData }) {
-  const { api, run } = usePh(), mine = c.slots.filter(s => s.term === name)
+  const { data, api, run } = usePh(), mine = c.slots.filter(s => s.term === name)
   const empty = { course: '', title: '', days: [] as number[], start: '', end: '', place: '' }
   const [d, setD] = useState(empty), [open, setOpen] = useState(!mine.length), [sure, setSure] = useState(''), [busy, setBusy] = useState(false)
   const wrong = slotProblem(d), known = [...new Map(mine.filter(s => s.course_code).map(s => [s.course_code!, s.title])).entries()]
@@ -208,9 +241,9 @@ function Slots({ name, c }: { name: string; c: CollegeData }) {
       <button className="ph-btn ph-sky" disabled={!!wrong || busy}>{wrong ?? (busy ? 'Adding…' : 'Add class')}</button>
       {mine.length > 0 && <button type="button" className="ph-btn quiet small" onClick={() => { setOpen(false); setD(empty) }}>Finished adding</button>}
     </form>}
-    {DAYS.map((n, i) => ({ n, list: mine.filter(s => s.day_of_week === i).sort((a, b) => a.start_time.localeCompare(b.start_time)) })).filter(x => x.list.length).map(({ n, list }) => <div key={n} className="ph-card" style={{ padding: '14px 20px 6px' }}><b>{n}</b><div className="ph-list">{list.map(s => (
-      <div key={s.id} className="ph-between" style={{ alignItems: 'center' }}><span className="ph-grow1"><span style={{ display: 'block', fontWeight: 600 }}>{s.title}</span><span className="ph-mu" style={{ fontSize: 14 }}>{at(s.start_time)} to {at(s.end_time)}{s.location ? `, ${s.location}` : ''}</span></span>
-        <button type="button" className="ph-btn quiet small" disabled={busy} aria-label={sure === s.id ? `Tap again to remove ${s.title}, ${n}` : `Remove ${s.title}, ${n}`} onClick={async () => { if (sure !== s.id) { setSure(s.id); return } setBusy(true); await run(() => api.removeSlot(s.id), 'Class removed. What you marked stays'); setSure(''); setBusy(false) }}>{sure === s.id ? 'Sure?' : 'Remove'}</button></div>))}</div></div>)}
+    {DAYS.map((n, i) => ({ n, list: mine.filter(s => s.day_of_week === i && !(s.until_date && s.until_date < data.today)).sort((a, b) => a.start_time.localeCompare(b.start_time)) })).filter(x => x.list.length).map(({ n, list }) => <div key={n} className="ph-card" style={{ padding: '14px 20px 6px' }}><b>{n}</b><div className="ph-list">{list.map(s => (
+      <div key={s.id} className="ph-between" style={{ alignItems: 'center' }}><span className="ph-grow1"><span style={{ display: 'block', fontWeight: 600 }}>{s.title}</span><span className="ph-mu" style={{ fontSize: 14 }}>{at(s.start_time)} to {at(s.end_time)}{s.location ? `, ${s.location}` : ''}{s.from_date && s.from_date === s.until_date ? `. Only ${niceDate(s.from_date)}` : ''}</span></span>
+        {s.source !== 'google' && <button type="button" className="ph-btn quiet small" disabled={busy} aria-label={sure === s.id ? `Tap again to remove ${s.title}, ${n}` : `Remove ${s.title}, ${n}`} onClick={async () => { if (sure !== s.id) { setSure(s.id); return } setBusy(true); await run(() => api.removeSlot(s.id), 'Class removed. What you marked stays'); setSure(''); setBusy(false) }}>{sure === s.id ? 'Sure?' : 'Remove'}</button>}</div>))}</div></div>)}
   </>
 }
 
@@ -234,6 +267,6 @@ function OffDays({ c, term }: { c: CollegeData; term: Term }) {
       <label><span className="ph-label">Why, if you like</span><input className="ph-field" value={note} maxLength={60} placeholder="Festival, exam break" onChange={e => setNote(e.target.value)} /></label>
       <button className="ph-btn ph-sky" disabled={!!wrong || busy}>{wrong ?? (busy ? 'Adding…' : days.length > 1 ? `Add ${days.length} days` : 'Add day')}</button>
     </form>
-    {list.length > 0 && <div className="ph-card" style={{ padding: '6px 20px' }}><div className="ph-list">{list.map(o => <div key={o.date} className="ph-between" style={{ alignItems: 'center' }}><span className="ph-grow1">{weekday(o.date)}, {niceDate(o.date)}{o.note && <span className="ph-mu" style={{ display: 'block', fontSize: 14 }}>{o.note}</span>}</span><button type="button" className="ph-btn quiet small" aria-label={`Remove ${niceDate(o.date)}`} disabled={busy} onClick={async () => { setBusy(true); await run(() => api.setOff([o.date], false, ''), 'Classes are back that day'); setBusy(false) }}>Remove</button></div>)}</div></div>}
+    {list.length > 0 && <div className="ph-card" style={{ padding: '6px 20px' }}><div className="ph-list">{list.map(o => <div key={o.date} className="ph-between" style={{ alignItems: 'center' }}><span className="ph-grow1">{weekday(o.date)}, {niceDate(o.date)}{o.note && <span className="ph-mu" style={{ display: 'block', fontSize: 14 }}>{o.note}</span>}</span>{o.source !== 'google' && <button type="button" className="ph-btn quiet small" aria-label={`Remove ${niceDate(o.date)}`} disabled={busy} onClick={async () => { setBusy(true); await run(() => api.setOff([o.date], false, ''), 'Classes are back that day'); setBusy(false) }}>Remove</button>}</div>)}</div></div>}
   </>
 }

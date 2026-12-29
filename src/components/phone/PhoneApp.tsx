@@ -63,6 +63,21 @@ export default function PhoneApp({ api }: { api: PhoneApi }) {
     finally { loading.current = null }
   })(), [api])
 
+  // In step with Google Calendar too. The server skips it when it was read a short while ago.
+  const asked = useRef(0), linked = !!data?.college?.cal
+  useEffect(() => {
+    if (!linked) return
+    const look = async () => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine || Date.now() - asked.current < 30 * 60_000) return
+      asked.current = Date.now()
+      try { if ((await api.syncCalendar(true))?.changed) { await loading.current; await refresh() } } catch (e) { console.error('calendar', e) }
+    }
+    look()
+    const t = setInterval(look, 60_000)
+    document.addEventListener('visibilitychange', look)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', look) }
+  }, [linked, api, refresh])
+
   // In step with the website: on opening, on coming back, after every change, and each minute while visible.
   useEffect(() => {
     refresh()

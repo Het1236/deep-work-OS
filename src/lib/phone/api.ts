@@ -9,6 +9,7 @@ import {
 } from '@/lib/data'
 import { deleteClass, getActiveProgram, getClassSchedule, getCollegeWork, getDayPlan, getTerms, getLastSetsForExercise, getMealPlanWithOptions, logPlannedMeal, saveSession } from '@/lib/fitness/data'
 import type { Lecture, Mark, MarkStatus, Term } from '@/lib/college/compute'
+import type { SyncResult } from '@/lib/college/sync'
 import { accountBalance, computeDebtStatuses } from '@/lib/finance'
 import { localYmd } from '@/lib/nutrition'
 import { applyCategory, filePayments, rememberPayee, unfilePayments } from '@/lib/autolog/category'
@@ -36,7 +37,8 @@ export type DayNote = { line: string; energy: number | null; tomorrow: string }
 export type HabitTick = { id: string; done: boolean; was: boolean; suggested: boolean }
 export type BookData = { title: string; author: string; page: number; pages: number | null } | null
 export type HealthData = { nights: Night[]; days: DayRow[] }
-export type CollegeData = { terms: Term[]; slots: ClassScheduleItem[]; marks: Mark[]; off: { date: string; note: string | null }[]; work: Task[] }
+export type CollegeData = { terms: Term[]; slots: ClassScheduleItem[]; marks: Mark[]; off: { date: string; note: string | null; source?: string | null }[]; work: Task[]; cal: CalendarLink | null }
+export type CalendarLink = { name: string | null; synced_at: string | null; problem: string | null }
 export type WorkDraft = { id: string | null; title: string; kind: CollegeKind; course: string; date: string; time: string; minutes: number; place: string }
 export type SlotDraft = { term: string; course: string; title: string; days: number[]; start: string; end: string; place: string }
 export type DeviceData = { ready: boolean; devices: PhoneDevice[]; gapFrom: string | null }
@@ -85,6 +87,10 @@ export interface PhoneApi {
   // Null takes the mark away.
   mark(lectures: Lecture[], status: MarkStatus | null): Promise<void>
   setOff(dates: string[], off: boolean, note: string): Promise<void>
+  linkCalendar(url: string): Promise<SyncResult>
+  // Only when due: at most every half hour. Null when it was not.
+  syncCalendar(due: boolean): Promise<SyncResult | null>
+  unlinkCalendar(): Promise<void>
   saveWork(draft: WorkDraft): Promise<void>
   workDone(id: string, done: boolean): Promise<void>
   removeWork(id: string): Promise<void>
@@ -181,12 +187,13 @@ export function liveApi(userId: string): PhoneApi {
   }
 
   async function college(): Promise<CollegeData> {
-    const [terms, slots, work, marks, off] = await Promise.all([
+    const [terms, slots, work, marks, off, cal] = await Promise.all([
       getTerms(userId), getClassSchedule(userId), getCollegeWork(userId),
       allRows<Mark>((a, b) => db.from('class_attendance').select('date,course,start_time,term,status').eq('user_id', userId).order('date').order('course').order('start_time').range(a, b)),
-      db.from('day_overrides').select('date,note').eq('user_id', userId).eq('kind', 'holiday').order('date').then(r => ok<CollegeData['off']>(r)),
+      db.from('day_overrides').select('date,note,source').eq('user_id', userId).eq('kind', 'holiday').order('date').then(r => ok<CollegeData['off']>(r)),
+      db.from('calendar_links').select('name,synced_at,problem').eq('user_id', userId).maybeSingle().then(r => ok<CalendarLink | null>(r)),
     ])
-    return { terms, slots, work, marks, off }
+    return { terms, slots, work, marks, off, cal }
   }
 
   async function phone(): Promise<DeviceData> {
@@ -339,6 +346,9 @@ export function liveApi(userId: string): PhoneApi {
       const fresh = dates.filter(d => !there.includes(d))
       if (fresh.length) ok(await mine().insert(fresh.map(date => ({ user_id: userId, date, kind: 'holiday', note: note.trim() || null }))))
     },
+    linkCalendar: async url => (await call<{ result: SyncResult }>('/api/phone/calendar', 'POST', { url })).result,
+    syncCalendar: async due => (await call<{ result: SyncResult | null }>('/api/phone/calendar', 'POST', { due })).result,
+    unlinkCalendar: async () => { await call('/api/phone/calendar', 'DELETE') },
     saveWork: async d => {
       const row = { title: d.title.trim(), college_kind: d.kind, course: d.course || null, scheduled_date: d.date, scheduled_time: d.time || null, time_estimate_minutes: d.minutes || null, description: d.place.trim() || null, gtd_bucket: 'calendar' }
       if (d.id) ok(await db.from('tasks').update({ ...row, updated_at: new Date().toISOString() }).eq('id', d.id).eq('user_id', userId))
